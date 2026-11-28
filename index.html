@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>비상용 테이블</title>
+<style>
+:root{--bg:#15171c;--panel:#1d2027;--panel2:#262a33;--line:#363b47;--fg:#e6e8ee;--dim:#9aa1b0;--acc:#d9a441;--red:#c0504d;--green:#4f9d69}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif}
+button,input,select,textarea{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.on{background:var(--acc);color:#1a1405;border-color:var(--acc)}
+button.danger{border-color:var(--red);color:#f0b6b4}
+input[type=checkbox]{width:auto}
+[hidden]{display:none!important}
+#join{max-width:420px;margin:8vh auto;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#join h1{margin:0 0 4px;font-size:20px}
+#join p{color:var(--dim);margin:0 0 14px;font-size:13px}
+#join label{display:block;margin:10px 0 4px;color:var(--dim);font-size:12px}
+#join input[type=text]{width:100%}
+#join .row{display:flex;gap:8px;align-items:center;margin-top:12px}
+#join .btn{width:100%;margin-top:16px;background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:600;padding:9px}
+#err{color:#f0b6b4;margin-top:10px;font-size:13px;min-height:1em}
+#app{display:flex;flex-direction:column;height:100%}
+#top{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#top .sp{flex:1}
+#top .grp{display:inline-flex}
+#top .grp button{border-radius:0;margin-left:-1px}
+#top .grp button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+#top .grp button:last-child{border-radius:0 6px 6px 0}
+#top button,#top select{padding:5px 10px}
+#top select{max-width:170px}
+#top .tag{color:var(--dim);font-size:12px}
+#tConn{padding:1px 8px;border-radius:10px;border:1px solid var(--line)}
+#tConn.ok{color:#9fe0b4;border-color:#3d7a52}
+#tConn.bad{color:#ffb3b0;border-color:var(--red)}
+#toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:#4a2220;border:1px solid var(--red);color:#ffd8d6;padding:8px 14px;border-radius:8px;z-index:50;max-width:90vw;font-size:13px}
+#main{flex:1;display:flex;min-height:0;position:relative}
+#stage{flex:1;position:relative;overflow:hidden;background:#0e1014;touch-action:none;cursor:grab}
+#stage.ruler{cursor:crosshair}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;background:#23262e}
+#gridov{position:absolute;inset:0;pointer-events:none;z-index:2}
+#rsvg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:9}
+.tok{position:absolute;user-select:none;touch-action:none}
+.tok img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+.tok.map{z-index:1}.tok.objects{z-index:3;cursor:pointer}.tok.gmlayer{z-index:4;cursor:pointer}
+.tok.sel{outline:2px solid var(--acc);outline-offset:2px;box-shadow:0 0 12px rgba(217,164,65,.55)}
+.tok.objects img,.tok.gmlayer img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.tok.ghost{opacity:.4}
+.tok .miss{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#3a3f4c;border:1px dashed #667;color:#cfd3dc;font-size:20px;text-align:center;overflow:hidden}
+.tok.broken .miss{display:flex}.tok.broken img{display:none}
+.tok .nm{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:rgba(0,0,0,.65);padding:0 5px;border-radius:3px;pointer-events:none}
+.tok .hp{position:absolute;left:0;right:0;top:-9px;height:6px;background:#000a;border-radius:3px;overflow:hidden;pointer-events:none}
+.tok .hp i{display:block;height:100%;background:var(--green)}
+.tok.map .nm,.tok.map .hp{display:none}
+#side{width:330px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
+#sel,#gm{padding:10px;border-bottom:1px solid var(--line);overflow:auto;flex:none}
+#sel{max-height:28%}#gm{max-height:36%}
+#sel h3,#gm h3{margin:0 0 8px;font-size:13px;color:var(--acc)}
+#log::-webkit-scrollbar,#sel::-webkit-scrollbar,#gm::-webkit-scrollbar{width:8px}
+#log::-webkit-scrollbar-thumb,#sel::-webkit-scrollbar-thumb,#gm::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+#cin .hintline{display:none}
+.f{display:flex;gap:6px;align-items:center;margin:4px 0}
+.f label{width:56px;color:var(--dim);font-size:12px}
+.f input[type=text],.f input[type=number],.f select{flex:1;min-width:0}
+.f input[type=number]{width:64px;flex:none}
+#chat{flex:1;display:flex;flex-direction:column;min-height:170px}
+#log{flex:1;overflow:auto;padding:8px 10px;font-size:13px}
+#log .m{margin:0 0 6px;word-break:break-word}
+#log .m.roll{background:var(--panel2);border-left:3px solid var(--acc);border-radius:4px;padding:4px 8px}
+#log .m.roll .res{color:#8fd0a2;font-size:12.5px}
+#log .m.roll .tot{color:#fff;font-size:18px;font-weight:700;margin-left:6px}
+#log .m b{color:var(--acc)}
+#log .m.sys{color:var(--dim)}
+#cin{display:flex;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
+#cin input{flex:1;min-width:0}
+#gm textarea{width:100%;height:84px;font-size:12px}
+#gm details{margin:6px 0}
+#gm summary{cursor:pointer;color:var(--dim)}
+#gm pre{white-space:pre-wrap;font-size:12px;margin:4px 0;color:var(--dim)}
+.hint{color:var(--dim);font-size:12px;margin:3px 0}
+@media (max-width:820px){
+ #side{position:absolute;left:0;right:0;bottom:0;width:auto;height:52%;border-left:0;border-top:1px solid var(--line);z-index:20}
+}
+</style>
+</head>
+<body>
+
+<div id="join">
+  <h1>비상용 테이블</h1>
+  <p>롤20 서버가 불안정할 때 쓰는 임시 테이블입니다. 같은 방 코드를 입력한 사람끼리 같은 화면을 봅니다.</p>
+  <label>방 코드 (길고 추측하기 어렵게)</label>
+  <input type="text" id="jRoom" placeholder="예: moon-fox-4821" autocomplete="off">
+  <label>이름</label>
+  <input type="text" id="jName" placeholder="표시될 이름" autocomplete="off">
+  <div class="row"><input type="checkbox" id="jGM"><label for="jGM" style="margin:0">GM으로 입장 (덤프 불러오기, 토큰 추가/삭제, 페이지 전환)</label></div>
+  <button class="btn" id="jGo">입장</button>
+  <div id="err"></div>
+  <p style="margin-top:14px">방 코드를 <b>local</b>로 하면 이 브라우저에서만 도는 연습용 방이 열립니다 (서버 연결 없음).</p>
+</div>
+
+<div id="toast" hidden></div>
+<div id="app" hidden>
+  <div id="top">
+    <span class="tag" id="tRoom"></span><span id="tConn" class="tag" title="서버 연결 상태">연결 확인 중</span>
+    <select id="pageSel" title="페이지"></select>
+    <span class="grp"><button id="bMove" class="on">이동</button><button id="bRuler">눈금자</button></span>
+    <span class="grp"><button id="bZm" title="축소">-</button><button id="bZp" title="확대">+</button><button id="bFit">맞춤</button><button id="bGrid" class="on">격자</button></span>
+    <span class="sp"></span>
+    <button id="bGMt" hidden>GM 도구</button>
+    <button id="bPanel">패널</button>
+  </div>
+  <div id="main">
+    <div id="stage"><div id="world"><div id="gridov"></div><svg id="rsvg"><line id="rl" stroke="#ffd34d" stroke-width="3" stroke-dasharray="8 5" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/><text id="rt" fill="#ffd34d" stroke="#000" stroke-width="3" paint-order="stroke" font-size="28" font-weight="700" visibility="hidden"></text></svg></div></div>
+    <div id="side">
+      <div id="sel" hidden></div>
+      <div id="gm" hidden></div>
+      <div id="chat">
+        <div id="log"></div>
+        <div id="cin"><input type="text" id="cText" placeholder="메시지 입력 / 굴림: /r 2d6+3, /r d20+5 이점" autocomplete="off"><button id="cSend">전송</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const FB_CONFIG = {
+  apiKey: "AIzaSyDitfwVQDAxMKH-lz5moTCv9kFTEbg61RQ",
+  authDomain: "table-backup-aa09e.firebaseapp.com",
+  databaseURL: "https://table-backup-aa09e-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "table-backup-aa09e",
+  storageBucket: "table-backup-aa09e.firebasestorage.app",
+  messagingSenderId: "360205172008",
+  appId: "1:360205172008:web:d41b6d4be1a024c53e641d"
+};
+const GRID = 70;
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) { if (k === 'class') e.className = props[k]; else if (k === 'text') e.textContent = props[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]); else e.setAttribute(k, props[k]); } kids.flat().forEach(c => e.append(c)); return e; };
+const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const safe = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+/* ---------- 연결 상태 / 오류 표시 ---------- */
+let toastT = null, connected = null, failShown = 0;
+function setConn(ok, text) { const c = $('#tConn'); c.className = 'tag ' + (ok ? 'ok' : 'bad'); c.textContent = text; }
+function toast(t) { const b = $('#toast'); b.textContent = t; b.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { b.hidden = true; }, 8000); }
+function fail(e, what) {
+  const code = (e && (e.code || e.message)) || String(e);
+  let hint = '';
+  if (/permission/i.test(code)) hint = ' (보안 규칙이 막고 있습니다. Firebase 콘솔의 Realtime Database 규칙을 확인하세요)';
+  else if (/network|offline|unavailable/i.test(code)) hint = ' (네트워크 문제일 수 있습니다)';
+  const msg = (what || '작업') + ' 실패: ' + code + hint;
+  setConn(false, '오류');
+  toast(msg);
+  if (Date.now() - failShown > 5000) { failShown = Date.now(); sysMsg(msg); }
+  console.error('[table]', what, e);
+}
+
+/* ---------- DB 계층: 로컬(연습용) / Firebase ---------- */
+function localDB() {
+  let data = {}; const subs = [];
+  const split = p => p.split('/').filter(Boolean);
+  const get = p => split(p).reduce((o, k) => o == null ? undefined : o[k], data);
+  const setp = (p, v) => {
+    const ks = split(p); let o = data;
+    ks.slice(0, -1).forEach(k => { if (typeof o[k] !== 'object' || o[k] === null) o[k] = {}; o = o[k]; });
+    const last = ks[ks.length - 1];
+    if (v === null || v === undefined) delete o[last]; else o[last] = clone(v);
+  };
+  const notify = () => subs.forEach(s => s.check());
+  return {
+    set(p, v) { setp(p, v); notify(); },
+    update(obj) { for (const k in obj) setp(k, obj[k]); notify(); },
+    remove(p) { setp(p, null); notify(); },
+    push(p, v) { const id = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); setp(p + '/' + id, v); notify(); return id; },
+    onValue(p, cb) { let last; const s = { check() { const v = get(p); const j = JSON.stringify(v); if (j !== last) { last = j; cb(clone(v)); } } }; subs.push(s); s.check(); },
+    onChild(p, cb) {
+      const last = {};
+      const s = { check() {
+        const cur = get(p) || {};
+        for (const k in cur) { const j = JSON.stringify(cur[k]); if (!(k in last)) { last[k] = j; cb.added && cb.added(k, clone(cur[k])); } else if (last[k] !== j) { last[k] = j; cb.changed && cb.changed(k, clone(cur[k])); } }
+        for (const k in last) if (!(k in cur)) { delete last[k]; cb.removed && cb.removed(k); }
+      } };
+      subs.push(s); s.check();
+    },
+    async getAll() { return clone(data); },
+    clear() { data = {}; notify(); }
+  };
+}
+
+async function fbDB(room) {
+  const V = '10.12.2';
+  const [{ initializeApp }, M] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`)
+  ]);
+  const app = initializeApp(FB_CONFIG);
+  const db = M.getDatabase(app);
+  const R = p => M.ref(db, 'rooms/' + room + (p ? '/' + p : ''));
+  const ef = w => e => fail(e, w);
+  M.onValue(M.ref(db, '.info/connected'), s => {
+    connected = !!s.val();
+    setConn(connected, connected ? '연결됨' : '연결 끊김 (재연결 중)');
+  });
+  return {
+    set: (p, v) => M.set(R(p), v).catch(ef('저장')),
+    update: o => M.update(R(''), o).catch(ef('저장')),
+    remove: p => M.remove(R(p)).catch(ef('삭제')),
+    push: (p, v) => { const r = M.push(R(p), v); r.catch(ef('전송')); return r.key; },
+    onValue: (p, cb) => M.onValue(R(p), s => cb(s.val()), ef('읽기(' + p + ')')),
+    onChild: (p, cb, limit) => {
+      const q = limit ? M.query(R(p), M.limitToLast(limit)) : R(p);
+      M.onChildAdded(q, s => cb.added && cb.added(s.key, s.val()), ef('읽기(' + p + ')'));
+      M.onChildChanged(q, s => cb.changed && cb.changed(s.key, s.val()), ef('읽기(' + p + ')'));
+      M.onChildRemoved(q, s => cb.removed && cb.removed(s.key), ef('읽기(' + p + ')'));
+    },
+    getAll: async () => (await M.get(R(''))).val() || {},
+    clear: () => M.remove(R('')).catch(ef('삭제'))
+  };
+}
+
+/* ---------- 상태 ---------- */
+const S = { room: '', name: '', gm: false, pages: {}, tokens: {}, meta: {}, chars: {}, hands: {}, cur: null };
+let DB = null;
+const view = { s: 1, x: 0, y: 0 };
+const els = new Map();
+let tool = 'move', selId = null, showGrid = true, drag = null;
+
+/* ---------- 입장 ---------- */
+$('#jRoom').value = safe('tb_room'); $('#jName').value = safe('tb_name'); $('#jGM').checked = safe('tb_gm') === '1';
+$('#jGo').onclick = async () => {
+  const room = $('#jRoom').value.trim(), name = $('#jName').value.trim();
+  const bad = /[.$#\[\]\/]/.test(room);
+  if (!room || !name) { $('#err').textContent = '방 코드와 이름을 입력하세요.'; return; }
+  if (bad) { $('#err').textContent = '방 코드에 . $ # [ ] / 는 쓸 수 없습니다.'; return; }
+  save('tb_room', room); save('tb_name', name); save('tb_gm', $('#jGM').checked ? '1' : '0');
+  $('#err').textContent = '연결 중...';
+  try {
+    DB = room === 'local' ? localDB() : await fbDB(room);
+  } catch (e) { $('#err').textContent = '연결 실패: Firebase 라이브러리를 불러오지 못했습니다. 인터넷 연결이나 차단 설정(회사/학교 네트워크, 광고 차단 확장)을 확인하세요. (' + (e.message || e) + ')'; return; }
+  S.room = room; S.name = name; S.gm = $('#jGM').checked;
+  $('#join').hidden = true; $('#app').hidden = false;
+  $('#tRoom').textContent = (room === 'local' ? '[연습] ' : '방: ') + room + ' / ' + name + (S.gm ? ' (GM)' : '');
+  $('#bGMt').hidden = !S.gm;
+  subscribe();
+  if (room === 'local') setConn(true, '연습 모드');
+  else setTimeout(() => { if (connected !== true) { setConn(false, '연결 안 됨'); toast('서버에 연결되지 않았습니다. 인터넷 연결, 방화벽/광고 차단 확장, 보안 규칙을 확인하세요.'); } }, 8000);
+  sysMsg(room === 'local' ? '연습용 로컬 방입니다. 새로고침하면 사라집니다.' : '입장했습니다.');
+};
+$('#jRoom').addEventListener('keydown', e => { if (e.key === 'Enter') $('#jName').focus(); });
+$('#jName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#jGo').click(); });
+
+/* ---------- 구독 ---------- */
+function subscribe() {
+  DB.onValue('pages', v => { S.pages = v || {}; refreshPageSel(); applyPage(false); });
+  DB.onValue('meta', v => { S.meta = v || {}; refreshPageSel(); applyPage(false); });
+  DB.onValue('characters', v => { S.chars = v || {}; if (selId) renderSel(); });
+  DB.onValue('handouts', v => { S.hands = v || {}; if (!$('#gm').hidden) renderGM(); });
+  DB.onChild('tokens', {
+    added: (id, t) => { S.tokens[id] = t; upsert(id); },
+    changed: (id, t) => { S.tokens[id] = t; upsert(id); if (id === selId) renderSel(); },
+    removed: id => { delete S.tokens[id]; const e = els.get(id); if (e) e.remove(); els.delete(id); if (id === selId) { selId = null; renderSel(); } }
+  });
+  DB.onChild('chat', { added: (id, m) => addChat(m) }, 120);
+}
+function curPageId() {
+  const ids = Object.keys(S.pages);
+  if (S.meta.page && S.pages[S.meta.page]) return S.meta.page;
+  return ids[0] || null;
+}
+function refreshPageSel() {
+  const sel = $('#pageSel'); const cur = curPageId();
+  sel.replaceChildren(...Object.keys(S.pages).map(id => el('option', { value: id, text: S.pages[id].name || id })));
+  if (cur) sel.value = cur;
+  sel.disabled = !S.gm;
+  sel.title = S.gm ? '페이지 전환 (모두에게 적용)' : '페이지는 GM이 전환합니다';
+}
+$('#pageSel').onchange = e => { if (S.gm) DB.set('meta/page', e.target.value); };
+function applyPage(force) {
+  const id = curPageId();
+  const changed = id !== S.cur || force;
+  S.cur = id;
+  const p = S.pages[id] || { w: 2100, h: 1400 };
+  const w = $('#world'); w.style.width = p.w + 'px'; w.style.height = p.h + 'px';
+  $('#rsvg').setAttribute('width', p.w); $('#rsvg').setAttribute('height', p.h);
+  if (!changed) return;
+  drawGrid();
+  els.forEach((e, tid) => place(tid));
+  hideRuler();
+  fit();
+}
+function drawGrid() {
+  const g = $('#gridov');
+  g.style.display = showGrid ? 'block' : 'none';
+  g.style.backgroundImage = 'linear-gradient(rgba(255,255,255,.28) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.28) 2px,transparent 2px)';
+  g.style.backgroundSize = GRID + 'px ' + GRID + 'px';
+}
+
+/* ---------- 토큰 렌더 ---------- */
+function visibleFor(t) {
+  if (t.page !== S.cur) return 0;
+  if ((t.layer === 'gmlayer' || t.hidden) && !S.gm) return 0;
+  return ((t.layer === 'gmlayer' || t.hidden) ? 2 : 1);
+}
+function upsert(id) {
+  const t = S.tokens[id]; if (!t) return;
+  let e = els.get(id);
+  if (!e) {
+    e = el('div', { class: 'tok', 'data-id': id });
+    const img = el('img', { alt: '', draggable: 'false' });
+    const miss = el('div', { class: 'miss' });
+    e.append(img, miss, el('div', { class: 'hp' }, el('i')), el('div', { class: 'nm' }));
+    img.addEventListener('error', () => {
+      if (!img.dataset.fb && t.imgMax && t.img && img.src !== t.img) { img.dataset.fb = '1'; img.src = t.img; return; }
+      e.classList.add('broken');
+    });
+    img.addEventListener('load', () => e.classList.remove('broken'));
+    $('#world').append(e); els.set(id, e);
+  }
+  const img = e.querySelector('img');
+  const want = (t.layer === 'map' && t.imgMax) ? t.imgMax : t.img;
+  if (want && img.dataset.want !== want) { img.dataset.want = want; delete img.dataset.fb; e.classList.remove('broken'); img.src = want; }
+  if (!want) e.classList.add('broken');
+  e.className = 'tok ' + (t.layer || 'objects') + (id === selId ? ' sel' : '') + (e.classList.contains('broken') ? ' broken' : '');
+  e.querySelector('.miss').textContent = t.layer === 'map' ? '이미지 없음' : (t.name || '?').slice(0, 2);
+  e.querySelector('.nm').textContent = t.name || '';
+  const hpEl = e.querySelector('.hp');
+  if (t.hpmax > 0) { hpEl.style.display = 'block'; hpEl.firstChild.style.width = Math.max(0, Math.min(100, t.hp / t.hpmax * 100)) + '%'; } else hpEl.style.display = 'none';
+  place(id);
+}
+function place(id) {
+  const t = S.tokens[id], e = els.get(id); if (!t || !e) return;
+  const v = visibleFor(t);
+  e.style.display = v ? 'block' : 'none';
+  e.classList.toggle('ghost', v === 2);
+  if (drag && drag.id === id) return;
+  e.style.width = t.w + 'px'; e.style.height = t.h + 'px';
+  e.style.left = (t.x - t.w / 2) + 'px'; e.style.top = (t.y - t.h / 2) + 'px';
+  e.style.transform = t.rot ? `rotate(${t.rot}deg)` : '';
+}
+
+/* ---------- 뷰 (이동/확대) ---------- */
+function applyView() { $('#world').style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`; }
+function fit() {
+  const st = $('#stage').getBoundingClientRect();
+  const p = S.pages[S.cur] || { w: 2100, h: 1400 };
+  view.s = Math.min(st.width / p.w, st.height / p.h) * 0.96 || 1;
+  view.x = (st.width - p.w * view.s) / 2; view.y = (st.height - p.h * view.s) / 2;
+  applyView();
+}
+function zoomAt(cx, cy, f) {
+  const ns = Math.max(0.08, Math.min(4, view.s * f)); const k = ns / view.s;
+  view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.s = ns; applyView();
+}
+function toWorld(ev) { const r = $('#stage').getBoundingClientRect(); return { x: (ev.clientX - r.left - view.x) / view.s, y: (ev.clientY - r.top - view.y) / view.s }; }
+$('#bFit').onclick = fit;
+$('#bZp').onclick = () => { const r = $('#stage').getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25); };
+$('#bZm').onclick = () => { const r = $('#stage').getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 0.8); };
+$('#bGrid').onclick = e => { showGrid = !showGrid; e.target.classList.toggle('on', showGrid); drawGrid(); };
+$('#bMove').onclick = () => setTool('move');
+$('#bRuler').onclick = () => setTool('ruler');
+function setTool(t) { tool = t; $('#bMove').classList.toggle('on', t === 'move'); $('#bRuler').classList.toggle('on', t === 'ruler'); $('#stage').classList.toggle('ruler', t === 'ruler'); if (t !== 'ruler') hideRuler(); }
+$('#bPanel').onclick = () => { $('#side').hidden = !$('#side').hidden; };
+$('#bGMt').onclick = () => { const g = $('#gm'); g.hidden = !g.hidden; if (!g.hidden) renderGM(); };
+$('#stage').addEventListener('wheel', e => { e.preventDefault(); const r = $('#stage').getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+window.addEventListener('resize', () => { if (S.cur !== null) fit(); });
+
+/* ---------- 포인터: 토큰 이동 / 패닝 / 핀치 / 눈금자 ---------- */
+const ptrs = new Map(); let pinch = null, ruler = null, pan = null;
+const stage = $('#stage');
+stage.addEventListener('pointerdown', ev => {
+  ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: view.s }; drag = null; pan = null; ruler = null; return; }
+  const tokEl = ev.target.closest('.tok');
+  if (tool === 'ruler') { const w = toWorld(ev); ruler = { x: w.x, y: w.y }; showRuler(w.x, w.y, w.x, w.y); stage.setPointerCapture(ev.pointerId); return; }
+  if (tokEl) {
+    const id = tokEl.dataset.id, t = S.tokens[id];
+    select(id);
+    if (t && t.layer !== 'map') {
+      const w = toWorld(ev);
+      drag = { id, dx: w.x - t.x, dy: w.y - t.y, last: 0, x: t.x, y: t.y };
+      stage.setPointerCapture(ev.pointerId); return;
+    }
+  } else select(null);
+  pan = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y };
+  stage.setPointerCapture(ev.pointerId);
+});
+stage.addEventListener('pointermove', ev => {
+  if (ptrs.has(ev.pointerId)) ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (pinch && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const r = stage.getBoundingClientRect(); const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+    zoomAt(mx, my, (pinch.s * d / pinch.d) / view.s); return;
+  }
+  if (ruler) { const w = toWorld(ev); showRuler(ruler.x, ruler.y, w.x, w.y); return; }
+  if (drag) {
+    const w = toWorld(ev); const t = S.tokens[drag.id]; if (!t) return;
+    drag.x = w.x - drag.dx; drag.y = w.y - drag.dy;
+    const e = els.get(drag.id); e.style.left = (drag.x - t.w / 2) + 'px'; e.style.top = (drag.y - t.h / 2) + 'px';
+    const now = performance.now();
+    if (now - drag.last > 100) { drag.last = now; DB.update({ [`tokens/${drag.id}/x`]: Math.round(drag.x), [`tokens/${drag.id}/y`]: Math.round(drag.y) }); }
+    return;
+  }
+  if (pan) { view.x = pan.vx + ev.clientX - pan.x; view.y = pan.vy + ev.clientY - pan.y; applyView(); }
+});
+function endPtr(ev) {
+  ptrs.delete(ev.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (drag) {
+    const id = drag.id, t = S.tokens[id];
+    if (t) {
+      const p = S.pages[S.cur] || {}; const sn = (p.snap || 1) * GRID;
+      let nx = drag.x, ny = drag.y;
+      if (!ev.altKey) { nx = Math.round((drag.x - t.w / 2) / sn) * sn + t.w / 2; ny = Math.round((drag.y - t.h / 2) / sn) * sn + t.h / 2; }
+      drag = null;
+      t.x = Math.round(nx); t.y = Math.round(ny);
+      DB.update({ [`tokens/${id}/x`]: t.x, [`tokens/${id}/y`]: t.y });
+      place(id);
+    } else drag = null;
+  }
+  pan = null;
+}
+stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', endPtr);
+function showRuler(x1, y1, x2, y2) {
+  const l = $('#rl'), t = $('#rt');
+  l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); l.setAttribute('visibility', 'visible');
+  const p = S.pages[S.cur] || {}; const sq = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / GRID;
+  const n = Math.round(sq); const unit = p.sn || 5;
+  t.textContent = `${n}칸 (${Math.round(sq * unit)} ${p.su || 'ft'})`;
+  t.setAttribute('x', x2 + 10); t.setAttribute('y', y2 - 10); t.setAttribute('font-size', 28 / Math.max(view.s, 0.3)); t.setAttribute('visibility', 'visible');
+}
+function hideRuler() { $('#rl').setAttribute('visibility', 'hidden'); $('#rt').setAttribute('visibility', 'hidden'); ruler = null; }
+
+/* ---------- 선택 패널 ---------- */
+function select(id) { selId = id; els.forEach((e, k) => e.classList.toggle('sel', k === id)); renderSel(); }
+function renderSel() {
+  const box = $('#sel'); const t = S.tokens[selId];
+  if (!t) { box.hidden = true; box.replaceChildren(); return; }
+  box.hidden = false;
+  const upd = (k, v) => DB.update({ [`tokens/${selId}/${k}`]: v });
+  const numIn = (k, label) => el('div', { class: 'f' }, el('label', { text: label }), el('input', { type: 'number', value: t[k] ?? 0, onchange: e => upd(k, Math.round(parseFloat(e.target.value) || 0)) }));
+  const kids = [el('h3', { text: '선택: ' + (t.name || '(이름 없음)') })];
+  if (S.gm) kids.push(el('div', { class: 'f' }, el('label', { text: '이름' }), el('input', { type: 'text', value: t.name || '', onchange: e => upd('name', e.target.value) })));
+  kids.push(el('div', { class: 'f' }, el('label', { text: 'HP' }), el('input', { type: 'number', value: t.hp ?? 0, onchange: e => upd('hp', Math.round(parseFloat(e.target.value) || 0)) }), el('span', { text: '/' }), el('input', { type: 'number', value: t.hpmax ?? 0, onchange: e => upd('hpmax', Math.round(parseFloat(e.target.value) || 0)) })));
+  kids.push(numIn('ac', '방어도'));
+  if (S.gm) {
+    kids.push(el('div', { class: 'f' }, el('label', { text: '크기(칸)' }), el('input', { type: 'number', step: '0.5', value: +(t.w / GRID).toFixed(2), onchange: e => { const v = Math.max(0.25, parseFloat(e.target.value) || 1) * GRID; DB.update({ [`tokens/${selId}/w`]: v, [`tokens/${selId}/h`]: v }); } })));
+    if (t.layer !== 'map') kids.push(el('div', { class: 'f' }, el('label', { text: '숨김' }), el('input', { type: 'checkbox', ...(t.hidden ? { checked: '' } : {}), onchange: e => upd('hidden', e.target.checked) })));
+    kids.push(el('div', { class: 'f' }, el('label', { text: '레이어' }), el('select', { onchange: e => upd('layer', e.target.value) }, ...['map', 'objects', 'gmlayer'].map(l => el('option', { value: l, text: { map: '맵', objects: '토큰', gmlayer: 'GM' }[l], ...(t.layer === l ? { selected: '' } : {}) })))));
+    kids.push(el('div', { class: 'f' }, el('button', { class: 'danger', text: '삭제', onclick: () => { DB.remove('tokens/' + selId); } })));
+  }
+  const ch = t.rep && S.chars[t.rep];
+  if (S.gm && ch && ch.attrs) {
+    const rows = Object.keys(ch.attrs).map(k => k + ': ' + ch.attrs[k][0] + (ch.attrs[k][1] ? ' / ' + ch.attrs[k][1] : ''));
+    if (rows.length) kids.push(el('details', {}, el('summary', { text: '캐릭터 수치 (덤프 기준)' }), el('pre', { text: rows.join('\n') })));
+  }
+  box.replaceChildren(...kids);
+}
+
+/* ---------- GM 도구 ---------- */
+function renderGM() {
+  const box = $('#gm');
+  const ta = el('textarea', { placeholder: 'TableDump 핸드아웃 본문을 순서대로 붙여넣기 (여러 개면 이어서 붙여넣기)' });
+  const mapTa = el('textarea', { placeholder: '이미지 주소 바꾸기 (선택). 한 줄에 하나: 원본 일부 => 대체 일부', style: 'height:48px' });
+  const file = el('input', { type: 'file', accept: '.json,.txt', onchange: async e => { const f = e.target.files[0]; if (f) ta.value = await f.text(); } });
+  const hpBar = el('select', {}, ...[1, 2, 3].map(i => el('option', { value: i, text: 'HP=막대' + i })));
+  const acBar = el('select', {}, ...[0, 1, 2, 3].map(i => el('option', { value: i, text: i ? 'AC=막대' + i : 'AC 없음' })));
+  acBar.value = '2';
+  const clr = el('input', { type: 'checkbox', checked: '' });
+  const msg = el('div', { class: 'hint' });
+  const go = el('button', { text: '불러오기', onclick: () => { try { msg.textContent = loadDump(ta.value, { hpBar: +hpBar.value, acBar: +acBar.value, clear: clr.checked, map: mapTa.value }); } catch (e) { msg.textContent = '실패: ' + e.message; } } });
+  const nm = el('input', { type: 'text', placeholder: '이름' }), iu = el('input', { type: 'text', placeholder: '이미지 주소 (https://...)' });
+  const sz = el('input', { type: 'number', value: 1, step: '0.5', style: 'width:60px' });
+  const ly = el('select', {}, el('option', { value: 'objects', text: '토큰' }), el('option', { value: 'map', text: '맵 이미지' }), el('option', { value: 'gmlayer', text: 'GM 레이어' }));
+  const add = el('button', { text: '추가', onclick: () => addToken(nm.value, iu.value, +sz.value || 1, ly.value) });
+  const pn = el('input', { type: 'text', placeholder: '페이지 이름' }), pc = el('input', { type: 'number', value: 30, style: 'width:64px' }), pr = el('input', { type: 'number', value: 20, style: 'width:64px' });
+  const padd = el('button', { text: '페이지 만들기', onclick: () => { const id = 'p' + Date.now().toString(36); DB.update({ ['pages/' + id]: { name: pn.value.trim() || '새 페이지', w: Math.max(5, +pc.value || 30) * GRID, h: Math.max(5, +pr.value || 20) * GRID, snap: 1, sn: 5, su: 'ft' }, 'meta/page': id }); } });
+  const kids = [
+    el('h3', { text: 'GM 도구' }),
+    el('details', { open: '' }, el('summary', { text: '롤20 덤프 불러오기' }), ta, el('div', { class: 'f' }, file), el('div', { class: 'f' }, hpBar, acBar), mapTa, el('div', { class: 'f' }, clr, el('span', { text: '기존 페이지/토큰 지우고 불러오기' })), el('div', { class: 'f' }, go), msg),
+    el('details', {}, el('summary', { text: '페이지 직접 만들기' }), el('div', { class: 'f' }, pn), el('div', { class: 'f' }, pc, el('span', { text: '칸 ×' }), pr, el('span', { text: '칸' })), el('div', { class: 'f' }, padd)),
+    el('details', {}, el('summary', { text: '토큰/맵 직접 추가' }), el('div', { class: 'f' }, nm), el('div', { class: 'f' }, iu), el('div', { class: 'f' }, el('span', { text: '크기(칸)' }), sz, ly), el('div', { class: 'f' }, add), el('div', { class: 'hint' }, '맵 이미지는 크기를 칸 수로 입력 (예: 30칸). 화면 중앙에 놓입니다.')),
+    el('details', {}, el('summary', { text: '핸드아웃' }), ...Object.keys(S.hands).map(k => el('details', {}, el('summary', { text: S.hands[k].name }), el('pre', { text: S.hands[k].text })))),
+    el('details', {}, el('summary', { text: '백업 / 정리' }), el('div', { class: 'f' }, el('button', { text: '방 상태 JSON 내려받기', onclick: exportRoom })), el('div', { class: 'f' }, el('button', { class: 'danger', text: '방 전체 삭제', onclick: async () => { if (confirm('이 방의 모든 데이터(페이지, 토큰, 채팅)를 삭제합니다. 되돌릴 수 없습니다.')) { await DB.clear(); location.reload(); } } })))
+  ];
+  box.replaceChildren(...kids);
+}
+function applyMap(s, rules) { rules.forEach(([a, b]) => { s = s.split(a).join(b); }); return s; }
+function loadDump(text, o) {
+  text = text.replace(/<[^>]+>/g, '').replace(/@@TD \d+\/\d+@@/g, '').replace(/@@END@@/g, '').replace(/[\r\n]+/g, '').trim();
+  if (!text) throw new Error('붙여넣은 내용이 없습니다.');
+  let d; try { d = JSON.parse(text); } catch (e) { throw new Error('JSON을 읽지 못했습니다. 핸드아웃을 빠짐없이 순서대로 붙여넣었는지 확인하세요. (' + e.message + ')'); }
+  if (!d.pages || !d.graphics) throw new Error('덤프 형식이 아닙니다.');
+  const rules = (o.map || '').split('\n').map(l => l.split('=>').map(x => x.trim())).filter(r => r.length === 2 && r[0]);
+  const pages = {}, tokens = {}, chars = {}, hands = {};
+  d.pages.forEach(p => { pages[p.id] = { name: p.name, w: Math.round(p.wu * GRID), h: Math.round(p.hu * GRID), snap: p.snap || 1, sn: p.sn || 5, su: p.su || 'ft' }; });
+  d.graphics.forEach(g => {
+    const hb = g['b' + o.hpBar] || [0, 0], ab = o.acBar ? (g['b' + o.acBar] || [0, 0]) : [0, 0];
+    tokens[g.id] = { page: g.pg, layer: g.layer, x: Math.round(g.x), y: Math.round(g.y), w: Math.round(g.w), h: Math.round(g.h), rot: g.rot || 0,
+      img: applyMap(g.img || '', rules), imgMax: applyMap(g.imgMax || '', rules), name: g.name || '', rep: g.rep || '',
+      hp: Math.round(hb[0] || 0), hpmax: Math.round(hb[1] || 0), ac: Math.round(ab[0] || 0), hidden: false };
+  });
+  (d.characters || []).forEach(c => { chars[c.id] = { name: c.name, attrs: c.attrs || {} }; });
+  (d.handouts || []).forEach((h, i) => { hands['h' + i] = { name: h.name, text: h.text }; });
+  const first = (d.pages.find(p => d.graphics.some(g => g.pg === p.id)) || d.pages[0] || {}).id || '';
+  if (o.clear) { DB.set('pages', clone(pages)); DB.set('tokens', clone(tokens)); }
+  else { DB.update(Object.fromEntries([...Object.keys(pages).map(k => ['pages/' + k, pages[k]]), ...Object.keys(tokens).map(k => ['tokens/' + k, tokens[k]])])); }
+  DB.set('characters', clone(chars)); DB.set('handouts', clone(hands));
+  if (first) DB.set('meta', { page: first });
+  sysMsg('덤프를 불러왔습니다.');
+  return `완료: 페이지 ${d.pages.length}, 토큰 ${d.graphics.length}, 캐릭터 ${Object.keys(chars).length}, 핸드아웃 ${Object.keys(hands).length}`;
+}
+function addToken(name, url, sq, layer) {
+  if (!S.cur) { alert('먼저 페이지가 있어야 합니다. 덤프를 불러오거나 "페이지 직접 만들기"를 쓰세요.'); return; }
+  const st = stage.getBoundingClientRect();
+  const cx = (st.width / 2 - view.x) / view.s, cy = (st.height / 2 - view.y) / view.s;
+  const id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const w = Math.round(sq * GRID);
+  DB.update({ ['tokens/' + id]: { page: S.cur, layer, x: Math.round(layer === 'map' ? w / 2 : cx), y: Math.round(layer === 'map' ? w / 2 : cy), w, h: w, rot: 0, img: url.trim(), imgMax: '', name: name.trim(), rep: '', hp: 0, hpmax: 0, ac: 0, hidden: false } });
+}
+async function exportRoom() {
+  const all = await DB.getAll();
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(all)], { type: 'application/json' })), download: 'table-' + S.room + '-' + new Date().toISOString().slice(0, 10) + '.json' });
+  document.body.append(a); a.click(); a.remove();
+}
+
+/* ---------- 채팅 / 주사위 ---------- */
+function rnd(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n + 1; }
+function roll(expr) {
+  let e = expr.toLowerCase().replace(/\s+/g, ''); let adv = 0;
+  if (/(adv|이점)$/.test(e)) { adv = 1; e = e.replace(/(adv|이점)$/, ''); } else if (/(dis|불리)$/.test(e)) { adv = -1; e = e.replace(/(dis|불리)$/, ''); }
+  if (adv) e = e.replace(/(^|[+-])d20/, (m, p) => p + (adv > 0 ? '2d20kh1' : '2d20kl1'));
+  const re = /([+-]?)(?:(\d*)d(\d+)(?:(kh|kl|dh|dl)(\d+))?|(\d+))/g; let m, used = '', total = 0; const parts = [];
+  while ((m = re.exec(e))) {
+    used += m[0]; const sign = m[1] === '-' ? -1 : 1;
+    if (m[3]) {
+      const n = Math.min(parseInt(m[2] || '1', 10), 100), sd = Math.min(parseInt(m[3], 10), 1000);
+      if (!n || !sd) throw new Error('주사위 값이 올바르지 않습니다.');
+      const rs = Array.from({ length: n }, () => rnd(sd)); const idx = rs.map((v, i) => i).sort((a, b) => rs[a] - rs[b]);
+      let drop = new Set();
+      if (m[4]) { const k = Math.min(parseInt(m[5], 10), n); if (m[4] === 'kh') idx.slice(0, n - k).forEach(i => drop.add(i)); else if (m[4] === 'kl') idx.slice(k).forEach(i => drop.add(i)); else if (m[4] === 'dh') idx.slice(n - k).forEach(i => drop.add(i)); else idx.slice(0, k).forEach(i => drop.add(i)); }
+      const sum = rs.reduce((s, v, i) => s + (drop.has(i) ? 0 : v), 0); total += sign * sum;
+      parts.push((sign < 0 ? '-' : (parts.length ? '+' : '')) + `${n}d${sd}${m[4] ? m[4] + m[5] : ''}[${rs.map((v, i) => drop.has(i) ? '~' + v : v).join(',')}]`);
+    } else { const v = parseInt(m[6], 10); total += sign * v; parts.push((sign < 0 ? '-' : (parts.length ? '+' : '')) + v); }
+  }
+  if (!parts.length || used !== e) throw new Error('굴림 식을 읽지 못했습니다: ' + expr);
+  return { text: parts.join(''), total };
+}
+function sendChat(raw) {
+  const text = raw.trim(); if (!text) return;
+  const m = text.match(/^\/(?:r|roll)\s+(.+)$/i); const m2 = !m && text.match(/^\d*d\d+([+\-*]|kh|kl|dh|dl|\s|$)/i) ? [0, text] : null;
+  const exprSrc = m ? m[1] : (m2 ? m2[1] : null);
+  const msg = { n: S.name + (S.gm ? ' (GM)' : ''), t: Date.now(), x: text, r: null };
+  if (exprSrc) { try { const r = roll(exprSrc); msg.x = exprSrc; msg.r = r.text + ' = ' + r.total; } catch (e) { sysMsg(e.message); return; } }
+  DB.push('chat', msg);
+}
+function addChat(m) {
+  const log = $('#log');
+  let row;
+  if (m.r) {
+    const i = m.r.lastIndexOf(' = ');
+    row = el('div', { class: 'm roll' }, el('b', { text: m.n + ' ' }), el('span', { text: m.x }),
+      el('div', {}, el('span', { class: 'res', text: i < 0 ? m.r : m.r.slice(0, i) }), el('span', { class: 'tot', text: i < 0 ? '' : m.r.slice(i + 3) })));
+  } else row = el('div', { class: 'm' }, el('b', { text: m.n + ': ' }), el('span', { text: m.x }));
+  log.append(row); log.scrollTop = log.scrollHeight;
+}
+function sysMsg(t) { const log = $('#log'); log.append(el('div', { class: 'm sys', text: t })); log.scrollTop = log.scrollHeight; }
+$('#cSend').onclick = () => { sendChat($('#cText').value); $('#cText').value = ''; };
+$('#cText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#cSend').click(); });
+
+window.__tb = { roll, S, view, fail, replace: () => els.forEach((e, id) => place(id)) }; // 디버그/테스트용
+</script>
+</body>
+</html>
