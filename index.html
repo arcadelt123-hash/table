@@ -336,7 +336,7 @@ function visibleFor(t) {
   if ((t.layer === 'gmlayer' || t.hidden) && !S.gm) return 0;
   return ((t.layer === 'gmlayer' || t.hidden) ? 2 : 1);
 }
-// 그림 주소 후보: Roll20 CDN(files.d20.io) 주소를 먼저, 원래 주소는 나중에 시도
+// 그림 주소 후보: 원래 주소를 먼저, 안 되면 Roll20 CDN(files.d20.io) 주소로 다시 시도
 // (마켓플레이스 그림은 s3.amazonaws.com 주소로는 막혀 있고, /images/... 같은 상대 주소는 Roll20 서버 그림)
 function imgFix(u) {
   if (!u) return '';
@@ -345,7 +345,7 @@ function imgFix(u) {
 }
 function imgCands(t) {
   const raw = (t.layer === 'map' && t.imgMax) ? [t.imgMax, t.img] : [t.img];
-  const out = []; raw.forEach(u => { if (!u) return; [imgFix(u), u.startsWith('/') ? '' : u].forEach(x => { if (x && !out.includes(x)) out.push(x); }); });
+  const out = []; raw.forEach(u => { if (!u) return; [u.startsWith('/') ? '' : u, imgFix(u)].forEach(x => { if (x && !out.includes(x)) out.push(x); }); });
   return out;
 }
 function upsert(id) {
