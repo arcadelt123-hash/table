@@ -110,6 +110,12 @@ input[type=checkbox]{width:auto}
 .win table{border-collapse:collapse;width:100%;font-size:12.5px}
 .win td{border-bottom:1px solid var(--line);padding:3px 6px;vertical-align:top}
 .win td:first-child{color:var(--dim)}
+.pcs .ab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0}
+.pcs .ab div{border:1px solid var(--line);border-radius:6px;text-align:center;padding:3px 0;font-size:12px}
+.pcs .ab b{display:block;font-size:16px}
+.pcs h4{margin:10px 0 4px;font-size:13px}
+.pcs details{margin:2px 0}.pcs summary{cursor:pointer}
+.pcs .d{white-space:pre-wrap;color:var(--dim);font-size:12px;margin:2px 0 6px 12px}
 #ctx{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:4px;min-width:170px}
 #ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:5px}
 #ctx button:hover{background:var(--panel2)}
@@ -873,8 +879,69 @@ function placeChar(cid, at) {
   const id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   DB.update({ ['tokens/' + id]: t }); setTimeout(() => select([id]), 50);
 }
+// PC 시트 (2024 시트는 Roll20 Mod로 수치를 못 꺼내서, 저널의 시트 내보내기 data/sheets.json을 읽음)
+const SHEET_SRC = { '판델버': 'https://arcadelt123-hash.github.io/Phandelverdelver/data/sheets.json', '하이스트': 'https://arcadelt123-hash.github.io/Dragonheisthesit/data/sheets.json' };
+const sheetsUrl = () => (S.meta && S.meta.sheetsUrl) || SHEET_SRC[S.room] || Object.keys(SHEET_SRC).filter(k => S.room.includes(k)).map(k => SHEET_SRC[k])[0] || '';
+let sheetsP = null, sheetsFrom = '';
+function loadSheets(force) {
+  const u = sheetsUrl(); if (!u) return Promise.resolve(null);
+  if (!sheetsP || force || sheetsFrom !== u) { sheetsFrom = u; sheetsP = fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { const m = {}; ((d && d.pcs) || []).forEach(p => { if (p && p.id && p.store && p.store.integrants) m[p.id] = p; }); m._at = d && (d.at || d.updated || ''); return m; }).catch(() => null); }
+  return sheetsP;
+}
+const AB = [['Strength', '근력'], ['Dexterity', '민첩'], ['Constitution', '건강'], ['Intelligence', '지능'], ['Wisdom', '지혜'], ['Charisma', '매력']];
+const SKILL_KO = { Acrobatics: '곡예', 'Animal Handling': '동물 조련', Arcana: '비전학', Athletics: '운동', Deception: '기만', History: '역사', Insight: '통찰', Intimidation: '위협', Investigation: '수사', Medicine: '의학', Nature: '자연', Perception: '지각', Performance: '공연', Persuasion: '설득', Religion: '종교', 'Sleight of Hand': '손재주', Stealth: '은신', Survival: '생존' };
+const sgn = n => (n >= 0 ? '+' : '') + n;
+function pcCalc(p) {
+  const ig = Object.values(((p.store || {}).integrants || {}).integrants || {}).filter(v => v && v._enabled !== false);
+  const fv = v => +((v.valueFormula || {}).flatValue || 0) || 0, of = t => ig.filter(v => v.type === t);
+  const score = {}; AB.forEach(([a]) => { const xs = of('Ability Score').filter(v => v.ability === a); const base = Math.max(0, ...xs.filter(v => v.calculation === 'Set Base').map(fv)); const mod = xs.filter(v => v.calculation === 'Modify').reduce((t, v) => t + fv(v), 0); const set = Math.max(0, ...xs.filter(v => v.calculation === 'Set Value').map(fv)); score[a] = Math.max(base + mod, set); });
+  const mod = a => Math.floor(((score[a] || 10) - 10) / 2);
+  const cls = {}; of('Class Level').forEach(v => { if (v.name && +v.level > 0) cls[v.name] = Math.max(cls[v.name] || 0, +v.level); });
+  const lvl = Object.values(cls).reduce((a, b) => a + b, 0) || Math.max(1, ...of('Class Level').map(v => +v.totalLevel || 0));
+  const pb = 2 + Math.floor((Math.max(1, lvl) - 1) / 4);
+  const hpv = of('Hit Points').filter(v => v.hitpointType === 'Maximum' || !v.hitpointType);
+  const hpSet = Math.max(0, ...hpv.filter(v => v.calculation === 'Set Value').map(fv));
+  const hpMax = hpSet || hpv.filter(v => v.calculation === 'Modify').reduce((t, v) => { const ab = (v.valueFormula || {}).ability; return t + fv(v) + (ab && ab.add !== false && ab.name ? mod(ab.name) : 0); }, 0);
+  const hp = (p.store || {}).hitpoints || {};
+  const prof = (cat, name) => { const l = of('Proficiency').filter(v => v.category === cat && v.proficiency === name).map(v => v.proficiencyLevel); return l.includes('Expertise') ? 2 : l.length ? 1 : 0; };
+  const skills = of('Skill').filter(v => v.name).map(v => { const k = prof('Skill', v.name); return { name: SKILL_KO[v.name] || v.name, ab: v.ability, k, bonus: mod(v.ability) + k * pb }; }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const saves = AB.map(([a, ko]) => { const k = prof('Saving Throw', a); return { name: ko, k, bonus: mod(a) + k * pb }; });
+  const lvOf = v => +(v.level ?? v.spellLevel ?? 0) || 0;
+  return {
+    score, mod, lvl, pb, cls, hpMax, hpCur: hp.currentHP, hpTmp: hp.tempHP, skills, saves,
+    species: of('Species').concat(of('Subspecies')).map(v => v.name).filter(Boolean).join(' / '),
+    bg: of('Background').map(v => v.name).filter(Boolean).join(', '),
+    speed: Math.max(0, ...of('Speed').filter(v => v.calculation !== 'Set Value' || fv(v) > 0).filter(v => !v.cascades).map(fv)),
+    cur: of('Currency').filter(v => +v.value).map(v => v.name + ' ' + v.value),
+    items: of('Item').map(v => ({ name: v.name || '', q: +v.quantity || 1, eq: !!(v.equipData && v.equipData.equipped), d: v.description || '' })).filter(v => v.name),
+    feats: of('Features').map(v => ({ name: v.name || '', d: v.description || '', src: v.source || '' })).filter(v => v.name),
+    spells: of('Spell').map(v => ({ name: v.name || '', lv: lvOf(v), prep: !!(v._prepared || v.alwaysPrepared), d: [v.castingTime, v.range, v.duration].filter(Boolean).join(' · ') + (v.description ? '\n' + v.description : '') })).filter(v => v.name).sort((a, b) => a.lv - b.lv || a.name.localeCompare(b.name))
+  };
+}
+function pcSheetBody(p, cid) {
+  const c = pcCalc(p), tok = Object.values(S.tokens).find(t => t.rep === cid);
+  const hpTxt = (c.hpCur ?? '?') + ' / ' + (c.hpMax || '?') + (+c.hpTmp ? ' (임시 ' + c.hpTmp + ')' : '');
+  const head = [Object.entries(c.cls).map(([n, l]) => n + ' ' + l).join(', ') || ('레벨 ' + c.lvl), c.species, c.bg].filter(Boolean).join(' · ');
+  const det = (title, d) => d ? el('details', {}, el('summary', { text: title }), el('div', { class: 'd', text: d })) : el('div', { text: title });
+  const kids = [
+    el('div', { class: 'hint', text: head }),
+    el('table', {}, el('tr', {}, el('td', { text: 'HP (시트)' }), el('td', { text: hpTxt })),
+      tok ? el('tr', {}, el('td', { text: 'HP / AC (토큰)' }), el('td', { text: (tok.hp ?? '?') + ' / ' + (tok.hpmax ?? '?') + ' · AC ' + (tok.ac || '?') })) : '',
+      el('tr', {}, el('td', { text: '숙련 보너스' }), el('td', { text: sgn(c.pb) + (c.speed ? ' · 이동 ' + c.speed + ' ft' : '') }))),
+    el('div', { class: 'ab' }, ...AB.map(([a, ko]) => el('div', {}, ko, el('b', { text: sgn(c.mod(a)) }), String(c.score[a] || '?')))),
+    el('h4', { text: '내성 굴림' }), el('div', { text: c.saves.map(x => x.name + ' ' + sgn(x.bonus) + (x.k ? '*' : '')).join('  ') }),
+    el('h4', { text: '기술 (*는 숙련, **는 전문)' }), el('div', { text: c.skills.map(x => x.name + ' ' + sgn(x.bonus) + '*'.repeat(x.k)).join('  ') })
+  ];
+  if (c.spells.length) { kids.push(el('h4', { text: '주문' })); c.spells.forEach(x => kids.push(det((x.lv ? x.lv + '레벨 ' : '소마법 ') + x.name + (x.prep ? '' : ' (준비 안 함)'), x.d))); }
+  if (c.items.length) { kids.push(el('h4', { text: '소지품' + (c.cur.length ? ' · ' + c.cur.join(', ') : '') })); c.items.forEach(x => kids.push(det(x.name + (x.q > 1 ? ' ×' + x.q : '') + (x.eq ? ' (장착)' : ''), x.d))); }
+  if (c.feats.length) { kids.push(el('h4', { text: '특징' })); c.feats.forEach(x => kids.push(det(x.name, x.d))); }
+  return el('div', { class: 'pcs' }, ...kids);
+}
 function openChar(cid, keep) {
   const c = S.chars[cid]; if (!c) return;
+  loadSheets().then(m => { const p = m && m[cid]; if (!p || !wins.get('c:' + cid)) return; const body = [pcSheetBody(p, cid), el('div', { class: 'hint', text: '저널의 시트 내보내기' + (m._at ? ' (' + String(m._at).slice(0, 10) + ')' : '') + ' 기준이에요. 지금 Roll20 시트와 다를 수 있어요.' })];
+    if (S.gm) body.unshift(el('div', { class: 'f' }, el('button', { text: '맵 가운데에 토큰 놓기', onclick: () => placeChar(cid) }), el('button', { text: '시트 새로 읽기', onclick: () => { sheetsP = null; openChar(cid, true); } })));
+    openWin('c:' + cid, c.name || '(이름 없음)', body, true); });
   const attrs = c.attrs || {}, ks = Object.keys(attrs).sort();
   const tb = el('table');
   const draw = q => { q = (q || '').toLowerCase(); tb.replaceChildren(...ks.filter(k => !q || k.toLowerCase().includes(q)).map(k => el('tr', {}, el('td', { text: k }), el('td', { text: attrs[k][0] + (attrs[k][1] ? ' / ' + attrs[k][1] : '') })))); };
