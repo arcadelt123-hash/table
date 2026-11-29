@@ -269,6 +269,7 @@ function localDB() {
       subs.push(s); s.check();
     },
     async getAll() { return clone(data); },
+    onRoot(p, cb) { cb(null); },
     clear() { data = {}; notify(); }
   };
 }
@@ -293,6 +294,7 @@ async function fbDB(room) {
     remove: p => M.remove(R(p)).catch(ef('삭제')),
     push: (p, v) => { const r = M.push(R(p), v); r.catch(ef('전송')); return r.key; },
     onValue: (p, cb) => M.onValue(R(p), s => cb(s.val()), ef('읽기(' + p + ')')),
+    onRoot: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val()), () => cb(null)),   // 방 밖 경로 (snaps/<연결 코드>)
     onChild: (p, cb, limit) => {
       const q = limit ? M.query(R(p), M.limitToLast(limit)) : R(p);
       M.onChildAdded(q, s => cb.added && cb.added(s.key, s.val()), ef('읽기(' + p + ')'));
@@ -349,7 +351,8 @@ function subscribe() {
   DB.onValue('imgmap', v => { S.imgmap = v || {}; els.forEach((e, id) => upsert(id)); });
   DB.onValue('handouts', v => { S.hands = v || {}; renderHands(); });
   DB.onValue('turn', v => { const was = (S.turn || []).length; S.turn = Array.isArray(v) ? v.filter(Boolean) : Object.values(v || {}); renderTurn(!was && S.turn.length > 0); });
-  DB.onValue('snap', v => { S.snap = v; renderSnapBar(); });
+  DB.onValue('snap', v => { S.snapOld = v; pickSnap(); });   // 옛 자리 (DB 규칙을 바꾸면 비어 있게 됨)
+  watchSnapKey();
   DB.onValue('marks', v => { S.marks = v || {}; renderMarks(); });
   DB.onChild('tokens', {
     added: (id, t) => { S.tokens[id] = t; upsert(id); },
@@ -921,9 +924,19 @@ function renderGM() {
     el('details', { open: '' }, el('summary', { text: '롤20 덤프 불러오기' }), ta, el('div', { class: 'f' }, file), el('div', { class: 'f' }, hpBar, acBar), mapTa, el('div', { class: 'f' }, clr, el('span', { text: '기존 페이지/토큰 지우고 불러오기' })), el('div', { class: 'f' }, go), msg),
     el('details', {}, el('summary', { text: '페이지 직접 만들기' }), el('div', { class: 'f' }, pn), el('div', { class: 'f' }, pc, el('span', { text: '칸 ×' }), pr, el('span', { text: '칸' })), el('div', { class: 'f' }, padd)),
     el('details', {}, el('summary', { text: '토큰/맵 직접 추가' }), el('div', { class: 'f' }, nm), el('div', { class: 'f' }, iu), el('div', { class: 'f' }, el('span', { text: '크기(칸)' }), sz, ly), el('div', { class: 'f' }, add), el('div', { class: 'hint' }, '맵 이미지는 크기를 칸 수로 입력 (예: 30칸). 화면 중앙에 놓입니다.')),
+    snapKeyBox(),
     el('details', {}, el('summary', { text: '백업 / 정리' }), el('div', { class: 'f' }, el('button', { text: '방 상태 JSON 내려받기', onclick: exportRoom })), el('div', { class: 'f' }, el('button', { class: 'danger', text: '방 전체 삭제', onclick: async () => { if (confirm('이 방의 모든 데이터(페이지, 토큰, 채팅)를 삭제합니다. 되돌릴 수 없습니다.')) { await DB.clear(); location.reload(); } } })))
   ];
   box.replaceChildren(...kids);
+}
+function snapKeyBox() {
+  const inp = el('input', { type: 'text', placeholder: '연결 코드 (24자 넘게)', value: snapKey() });
+  const msg = el('div', { class: 'hint', text: '확장 프로그램 설정의 "연결 코드" 칸에 같은 코드를 넣어야 롤20 상태가 이 방으로 옵니다. 코드를 아는 사람만 올리고 읽을 수 있어요. 다른 컴퓨터에서 GM을 하면 그 브라우저에도 같은 코드를 넣어 주세요.' });
+  const put = v => { v = v.trim(); if (v && (v.length < 24 || /[.$#\[\]\/]/.test(v))) { msg.textContent = '코드는 24자 넘게, . $ # [ ] / 없이 써 주세요.'; return; } save(snapKeyName(), v); inp.value = v; watchSnapKey(); msg.textContent = v ? '저장했어요. 확장 프로그램에도 같은 코드를 넣어 주세요.' : '연결 코드를 지웠어요.'; };
+  return el('details', {}, el('summary', { text: '확장 연결 코드' }), el('div', { class: 'f' }, inp),
+    el('div', { class: 'f' }, el('button', { text: '새로 만들기', onclick: () => { if (!snapKey() || confirm('새 코드를 만들면 확장 프로그램에도 새 코드를 넣어야 합니다. 만들까요?')) put(newSnapKey()); } }),
+      el('button', { text: '저장', onclick: () => put(inp.value) }),
+      el('button', { text: '복사', onclick: () => { inp.select(); navigator.clipboard && navigator.clipboard.writeText(inp.value).then(() => { msg.textContent = '복사했어요.'; }, () => {}); } })), msg);
 }
 function applyMap(s, rules) { rules.forEach(([a, b]) => { s = s.split(a).join(b); }); return s; }
 function loadDump(text, o) {
@@ -1073,19 +1086,31 @@ $('#cText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#cSend'
 /* ---------- 롤20 상태 옮기기 (확장 프로그램에서 rooms/<방>/snap) / 턴 순서 ---------- */
 // 형식: { v:1, at:ms, page:{id,name}, tokens:{ <id>:{x,y,w,h,rot,layer,b1:[현재,최대],b2,b3,name,img,rep} }, turn:[{id,pr,name}], chat:[{n,x,r}] }
 function snapCount(sn) { return Object.keys((sn && sn.tokens) || {}).length; }
+// 확장 연결 코드: 확장 프로그램은 snaps/<코드>에 올림. 코드는 GM 브라우저에만 저장 (방 코드만으로는 못 읽고 못 덮게)
+const snapKeyName = () => 'tb_snapkey:' + S.room;
+const snapKey = () => safe(snapKeyName());
+function newSnapKey() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(32)); return [...r].map(x => a[x % a.length]).join(''); }
+let snapUnsub = null, snapKeyOn = '';
+function watchSnapKey() {
+  const k = snapKey(); if (k === snapKeyOn) return; snapKeyOn = k; S.snapNew = null; pickSnap();
+  if (k && k.length >= 24 && DB.onRoot) DB.onRoot('snaps/' + k, v => { if (snapKeyOn === k) { S.snapNew = v; pickSnap(); } });
+}
+function pickSnap() { const a = S.snapNew, b = S.snapOld; S.snap = (a && b) ? (+a.at >= +b.at ? a : b) : (a || b || null); renderSnapBar(); }
 function renderSnapBar() {
   const bar = $('#snapbar'), sn = S.snap;
   const fresh = S.gm && sn && sn.v && +sn.at > +(S.meta.snapAt || 0);
   bar.hidden = !fresh; if (!fresh) return;
+  const empty = !snapCount(sn);
   const when = new Date(+sn.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
   bar.replaceChildren(el('span', { text: `롤20 상태 도착 (${when}, ${(sn.page && sn.page.name) || '페이지'}, 토큰 ${snapCount(sn)}개, 턴 ${(sn.turn || []).length}개, 채팅 ${(sn.chat || []).length}줄)` }),
-    el('button', { class: 'on', text: '적용', onclick: () => { try { sysMsg(applySnap(sn)); } catch (e) { toast('적용 실패: ' + e.message); } } }),
+    el('button', { class: 'on', text: empty ? '적용 (토큰 0개라 안 됨)' : '적용', ...(empty ? { disabled: '' } : {}), onclick: () => { try { sysMsg(applySnap(sn)); } catch (e) { toast('적용 실패: ' + e.message); } } }),
     el('button', { text: '무시', onclick: () => DB.set('meta/snapAt', +sn.at) }));
 }
 function applySnap(sn) {
   if (!sn || !sn.v || !sn.page) throw new Error('롤20 상태 형식이 아닙니다.');
   const pid = sn.page.id, u = {}, tk = sn.tokens || {};
   if (!S.pages[pid]) throw new Error(`"${sn.page.name || pid}" 페이지가 테이블에 없습니다. 먼저 덤프를 다시 불러오세요.`);
+  if (!snapCount(sn)) throw new Error('토큰이 0개라 적용하지 않았습니다. 롤20 화면이 다 뜬 뒤에 다시 올려 주세요.');
   const b = v => Array.isArray(v) ? v : [0, 0];
   let moved = 0, added = 0, gone = 0;
   for (const id in tk) {
