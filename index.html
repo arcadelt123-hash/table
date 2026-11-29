@@ -1086,6 +1086,7 @@ $('#cText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#cSend'
 /* ---------- 롤20 상태 옮기기 (확장 프로그램에서 rooms/<방>/snap) / 턴 순서 ---------- */
 // 형식: { v:1, at:ms, page:{id,name}, tokens:{ <id>:{x,y,w,h,rot,layer,b1:[현재,최대],b2,b3,name,img,rep} }, turn:[{id,pr,name}], chat:[{n,x,r}] }
 function snapCount(sn) { return Object.keys((sn && sn.tokens) || {}).length; }
+function snapAt(sn) { const a = sn && sn.at, n = +a; return n > 0 ? n : (Date.parse(a) || 0); }   // 밀리초 숫자, 또는 "2026-11-29T12:00:00Z" 같은 날짜 글자
 // 확장 연결 코드: 확장 프로그램은 snaps/<코드>에 올림. 코드는 GM 브라우저에만 저장 (방 코드만으로는 못 읽고 못 덮게)
 const snapKeyName = () => 'tb_snapkey:' + S.room;
 const snapKey = () => safe(snapKeyName());
@@ -1095,16 +1096,16 @@ function watchSnapKey() {
   const k = snapKey(); if (k === snapKeyOn) return; snapKeyOn = k; S.snapNew = null; pickSnap();
   if (k && k.length >= 24 && DB.onRoot) DB.onRoot('snaps/' + k, v => { if (snapKeyOn === k) { S.snapNew = v; pickSnap(); } });
 }
-function pickSnap() { const a = S.snapNew, b = S.snapOld; S.snap = (a && b) ? (+a.at >= +b.at ? a : b) : (a || b || null); renderSnapBar(); }
+function pickSnap() { const a = S.snapNew, b = S.snapOld; S.snap = (a && b) ? (snapAt(a) >= snapAt(b) ? a : b) : (a || b || null); renderSnapBar(); }
 function renderSnapBar() {
   const bar = $('#snapbar'), sn = S.snap;
-  const fresh = S.gm && sn && sn.v && +sn.at > +(S.meta.snapAt || 0);
+  const fresh = S.gm && sn && sn.v && snapAt(sn) > +(S.meta.snapAt || 0);
   bar.hidden = !fresh; if (!fresh) return;
   const empty = !snapCount(sn);
-  const when = new Date(+sn.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  const when = new Date(snapAt(sn) || Date.now()).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
   bar.replaceChildren(el('span', { text: `롤20 상태 도착 (${when}, ${(sn.page && sn.page.name) || '페이지'}, 토큰 ${snapCount(sn)}개, 턴 ${(sn.turn || []).length}개, 채팅 ${(sn.chat || []).length}줄)` }),
     el('button', { class: 'on', text: empty ? '적용 (토큰 0개라 안 됨)' : '적용', ...(empty ? { disabled: '' } : {}), onclick: () => { try { sysMsg(applySnap(sn)); } catch (e) { toast('적용 실패: ' + e.message); } } }),
-    el('button', { text: '무시', onclick: () => DB.set('meta/snapAt', +sn.at) }));
+    el('button', { text: '무시', onclick: () => DB.set('meta/snapAt', snapAt(sn)) }));
 }
 function applySnap(sn) {
   if (!sn || !sn.v || !sn.page) throw new Error('롤20 상태 형식이 아닙니다.');
@@ -1125,7 +1126,7 @@ function applySnap(sn) {
   const del = {};
   for (const id in S.tokens) { const t = S.tokens[id]; if (t.page === pid && t.layer !== 'map' && !tk[id]) { del['tokens/' + id] = clone(t); u['tokens/' + id] = null; gone++; } }
   if (gone) lastDel = del;
-  u['meta/page'] = pid; u['meta/snapAt'] = +sn.at || Date.now();
+  u['meta/page'] = pid; u['meta/snapAt'] = snapAt(sn) || Date.now();
   u['turn'] = (sn.turn || []).map(x => ({ id: String(x.id ?? '-1'), pr: String(x.pr ?? ''), name: String(x.name ?? '') }));
   // 채팅: 지난번에 옮긴 마지막 줄 다음부터만
   const ch = (sn.chat || []).filter(m => m && (m.x || m.r));
