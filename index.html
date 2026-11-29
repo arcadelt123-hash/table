@@ -84,6 +84,7 @@ input[type=checkbox]{width:auto}
 .jsec{color:var(--dim);font-size:11px;margin:12px 0 4px;letter-spacing:.04em}
 .jrow{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;cursor:pointer}
 .jrow:hover{background:var(--panel2)}
+.jghost{position:fixed;z-index:60;pointer-events:none;background:var(--panel2);border:1px solid var(--acc);border-radius:6px;padding:4px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .jrow .ic{width:26px;height:26px;border-radius:4px;background:#3a3f4c;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
 .jrow .who{margin-left:auto;color:var(--dim);font-size:11px;flex:none}
 .win{position:fixed;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.65);display:flex;flex-direction:column;width:380px;max-width:96vw;max-height:80vh}
@@ -762,7 +763,7 @@ function renderHands() {
   const q = jq.trim().toLowerCase(), hit = o => !q || String(o.name || '').toLowerCase().includes(q);
   const ck = Object.keys(S.chars).filter(k => charVisible(k) && hit(S.chars[k])).sort(byName(S.chars));
   const hk = Object.keys(S.hands).filter(k => (S.gm || handShared(S.hands[k])) && hit(S.hands[k])).sort(byName(S.hands));
-  const rowC = k => el('div', { class: 'jrow char', 'data-k': k, onclick: () => openChar(k) }, el('span', { class: 'ic', text: '👤' }), el('span', { text: S.chars[k].name || '(이름 없음)' }));
+  const rowC = k => el('div', { class: 'jrow char', 'data-k': k, title: S.gm ? '누르면 시트, 끌어서 맵에 놓으면 토큰' : '', onclick: e => { if (jdrag && jdrag.used) return; openChar(k); }, onpointerdown: e => startJDrag(e, k) }, el('span', { class: 'ic', text: '👤' }), el('span', { text: S.chars[k].name || '(이름 없음)' }));
   const rowH = k => { const h = S.hands[k]; return el('div', { class: 'jrow hand', 'data-k': k, onclick: () => openHand(k) }, el('span', { class: 'ic', text: '📜' }), el('span', { text: h.name || '(제목 없음)' }), S.gm ? el('span', { class: 'who', text: handShared(h) ? '공개' : 'GM만' }) : ''); };
   box.querySelector('.jlist').replaceChildren(
     el('div', { class: 'jsec', text: `캐릭터 (${ck.length})` }), ...(ck.length ? ck.map(rowC) : [el('div', { class: 'hint', text: S.gm ? '불러온 캐릭터가 없습니다.' : '내 캐릭터가 없습니다.' })]),
@@ -774,6 +775,44 @@ function openHand(k, keep) {
   if (S.gm) kids.push(el('div', { class: 'f' }, el('button', { text: sh ? '플레이어에게 숨기기' : '모두에게 공개', onclick: () => DB.set('handouts/' + k + '/pl', sh ? '' : 'all') }), el('span', { class: 'hint', text: sh ? '지금 플레이어에게 보입니다.' : '지금 GM만 봅니다.' })));
   openWin('h:' + k, '📜 ' + (h.name || '(제목 없음)'), kids, keep);
 }
+// 저널에서 캐릭터를 끌어 맵에 놓기 (GM). 이 캐릭터의 기존 토큰을 본떠 새 토큰을 만듦
+let jdrag = null;
+function startJDrag(e, cid) {
+  if (!S.gm || e.button > 0 || e.pointerType === 'touch') return;
+  const row = e.currentTarget; jdrag = { cid, x: e.clientX, y: e.clientY, used: false, ghost: null };
+  row.setPointerCapture(e.pointerId);
+  const mv = ev => {
+    if (!jdrag) return;
+    if (!jdrag.used && Math.hypot(ev.clientX - jdrag.x, ev.clientY - jdrag.y) < 6) return;
+    if (!jdrag.used) { jdrag.used = true; jdrag.ghost = el('div', { class: 'jghost', text: '👤 ' + ((S.chars[cid] || {}).name || '') }); document.body.append(jdrag.ghost); }
+    jdrag.ghost.style.left = (ev.clientX + 12) + 'px'; jdrag.ghost.style.top = (ev.clientY + 8) + 'px';
+  };
+  const up = ev => {
+    row.removeEventListener('pointermove', mv); row.removeEventListener('pointerup', up); row.removeEventListener('pointercancel', up);
+    const d = jdrag; if (!d) return; if (d.ghost) d.ghost.remove();
+    if (d.used && ev.type === 'pointerup') { const r = stage.getBoundingClientRect(); if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) placeChar(cid, toWorld(ev)); }
+    setTimeout(() => { jdrag = null; }, 0);
+  };
+  row.addEventListener('pointermove', mv); row.addEventListener('pointerup', up); row.addEventListener('pointercancel', up);
+}
+function placeChar(cid, at) {
+  const c = S.chars[cid]; if (!c || !S.cur) { if (!S.cur) toast('먼저 페이지가 있어야 합니다.'); return; }
+  if (!at) { const r = stage.getBoundingClientRect(); at = { x: (r.width / 2 - view.x) / view.s, y: (r.height / 2 - view.y) / view.s }; }
+  let tpl = null; for (const k in S.tokens) { const t = S.tokens[k]; if (t.rep === cid && (t.img || !tpl)) { tpl = t; if (t.img) break; } }
+  const hpA = (c.attrs || {}).hp || [0, 0], acA = (c.attrs || {}).npc_ac || (c.attrs || {}).ac || [0, 0];
+  const w = tpl ? tpl.w : GRID, h = tpl ? tpl.h : GRID;
+  const p = S.pages[S.cur] || {}, sn = (p.snap || 1) * GRID;
+  const t = {
+    page: S.cur, layer: layer === 'map' ? 'objects' : layer, w, h, rot: 0,
+    x: Math.round(Math.round((at.x - w / 2) / sn) * sn + w / 2), y: Math.round(Math.round((at.y - h / 2) / sn) * sn + h / 2),
+    img: tpl ? tpl.img || '' : (c.avatar || ''), imgMax: tpl ? tpl.imgMax || '' : '', name: tpl ? tpl.name || c.name || '' : c.name || '', rep: cid,
+    hp: tpl ? (tpl.hpmax || tpl.hp || 0) : Math.round(+hpA[1] || +hpA[0] || 0), hpmax: tpl ? tpl.hpmax || 0 : Math.round(+hpA[1] || +hpA[0] || 0),
+    ac: tpl ? tpl.ac || 0 : Math.round(+acA[0] || 0), hidden: false,
+    ctl: tpl ? ctlList(tpl) : ctlList(c), nameShow: tpl ? tpl.nameShow !== false : true, hpShow: tpl ? tpl.hpShow !== false : true
+  };
+  const id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  DB.update({ ['tokens/' + id]: t }); setTimeout(() => select([id]), 50);
+}
 function openChar(cid, keep) {
   const c = S.chars[cid]; if (!c) return;
   const attrs = c.attrs || {}, ks = Object.keys(attrs).sort();
@@ -781,6 +820,7 @@ function openChar(cid, keep) {
   const draw = q => { q = (q || '').toLowerCase(); tb.replaceChildren(...ks.filter(k => !q || k.toLowerCase().includes(q)).map(k => el('tr', {}, el('td', { text: k }), el('td', { text: attrs[k][0] + (attrs[k][1] ? ' / ' + attrs[k][1] : '') })))); };
   draw('');
   const body = ks.length ? [el('input', { class: 'jfind', type: 'text', placeholder: '수치 찾기 (예: hp, str)', autocomplete: 'off', oninput: e => draw(e.target.value) }), tb] : [el('div', { class: 'hint', text: '덤프에 수치가 없습니다.' })];
+  if (S.gm) body.unshift(el('div', { class: 'f' }, el('button', { text: '🗺 맵 가운데에 토큰 놓기', onclick: () => placeChar(cid) }), el('span', { class: 'hint', text: '저널에서 끌어다 놓아도 돼요' })));
   openWin('c:' + cid, '👤 ' + (c.name || '(이름 없음)'), body, keep);
 }
 function renderSet() {
@@ -858,7 +898,7 @@ function loadDump(text, o) {
       ctl: [...new Set([...ids(g.ctl), ...(charCtl[g.rep] || [])])],
       nameShow: g.spn === undefined ? true : !!g.spn, hpShow: g.sp ? !!g.sp[o.hpBar - 1] : true };
   });
-  (d.characters || []).forEach(c => { chars[c.id] = { name: c.name, attrs: c.attrs || {}, ctl: charCtl[c.id] || [] }; });
+  (d.characters || []).forEach(c => { chars[c.id] = { name: c.name, attrs: c.attrs || {}, ctl: charCtl[c.id] || [], avatar: c.avatar || '' }; });
   (d.handouts || []).forEach((h, i) => { hands['h' + i] = { name: h.name, text: h.text, pl: h.pl === undefined ? 'all' : h.pl }; });
   const first = (d.pages.find(p => d.graphics.some(g => g.pg === p.id)) || d.pages[0] || {}).id || '';
   if (o.clear) { DB.set('pages', clone(pages)); DB.set('tokens', clone(tokens)); }
