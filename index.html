@@ -231,7 +231,7 @@ async function fbDB(room) {
 }
 
 /* ---------- 상태 ---------- */
-const S = { room: '', name: '', gm: false, pages: {}, tokens: {}, meta: {}, chars: {}, hands: {}, players: {}, me: '', cur: null };
+const S = { room: '', name: '', gm: false, pages: {}, tokens: {}, meta: {}, chars: {}, hands: {}, players: {}, imgmap: {}, me: '', cur: null };
 let DB = null;
 const view = { s: 1, x: 0, y: 0 };
 const els = new Map();
@@ -268,6 +268,7 @@ function subscribe() {
   DB.onValue('meta', v => { S.meta = v || {}; refreshPageSel(); applyPage(false); });
   DB.onValue('characters', v => { S.chars = v || {}; if (selId) renderSel(); });
   DB.onValue('players', v => { S.players = v || {}; refreshMe(); });
+  DB.onValue('imgmap', v => { S.imgmap = v || {}; els.forEach((e, id) => upsert(id)); });
   DB.onValue('handouts', v => { S.hands = v || {}; renderHands(); });
   DB.onChild('tokens', {
     added: (id, t) => { S.tokens[id] = t; upsert(id); },
@@ -343,9 +344,34 @@ function imgFix(u) {
   if (u.startsWith('/')) return 'https://app.roll20.net' + u;
   return u.replace(/^https?:\/\/s3\.amazonaws\.com\/files\.d20\.io\//, 'https://files.d20.io/');
 }
+// 구글 드라이브 백업: imgmap[원래 주소의 SHA-1 앞 20자] = 드라이브 파일 ID
+function sha1hex(str) {
+  const b = new TextEncoder().encode(str), l = b.length, n = ((l + 8 >> 6) + 1) * 16, w = new Array(n).fill(0);
+  for (let i = 0; i < l; i++) w[i >> 2] |= b[i] << (24 - (i % 4) * 8);
+  w[l >> 2] |= 0x80 << (24 - (l % 4) * 8); w[n - 1] = l * 8;
+  let [a, bb, c, d, e] = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0]; const x = new Array(80);
+  const rol = (v, k) => (v << k) | (v >>> (32 - k));
+  for (let i = 0; i < n; i += 16) {
+    for (let j = 0; j < 80; j++) x[j] = j < 16 ? w[i + j] : rol(x[j - 3] ^ x[j - 8] ^ x[j - 14] ^ x[j - 16], 1);
+    let [A, B, C, D, E] = [a, bb, c, d, e];
+    for (let j = 0; j < 80; j++) {
+      const f = j < 20 ? (B & C) | (~B & D) : j < 40 ? B ^ C ^ D : j < 60 ? (B & C) | (B & D) | (C & D) : B ^ C ^ D;
+      const k = j < 20 ? 0x5a827999 : j < 40 ? 0x6ed9eba1 : j < 60 ? 0x8f1bbcdc : 0xca62c1d6;
+      const t = (rol(A, 5) + f + E + k + x[j]) | 0; E = D; D = C; C = rol(B, 30); B = A; A = t;
+    }
+    a = (a + A) | 0; bb = (bb + B) | 0; c = (c + C) | 0; d = (d + D) | 0; e = (e + E) | 0;
+  }
+  return [a, bb, c, d, e].map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const hashCache = new Map();
+function driveUrl(u) {
+  if (!u || !S.imgmap) return '';
+  let h = hashCache.get(u); if (!h) { h = sha1hex(u).slice(0, 20); hashCache.set(u, h); }
+  const id = S.imgmap[h]; return id ? 'https://lh3.googleusercontent.com/d/' + id + '=s0' : '';
+}
 function imgCands(t) {
   const raw = (t.layer === 'map' && t.imgMax) ? [t.imgMax, t.img] : [t.img];
-  const out = []; raw.forEach(u => { if (!u) return; [u.startsWith('/') ? '' : u, imgFix(u)].forEach(x => { if (x && !out.includes(x)) out.push(x); }); });
+  const out = []; raw.forEach(u => { if (!u) return; [driveUrl(u), u.startsWith('/') ? '' : u, imgFix(u)].forEach(x => { if (x && !out.includes(x)) out.push(x); }); });
   return out;
 }
 function upsert(id) {
@@ -601,6 +627,7 @@ function restoreRoom(d, o) {
   if (o.clear) { DB.set('pages', clone(pages)); DB.set('tokens', clone(tokens)); }
   else DB.update(Object.fromEntries([...Object.keys(pages).map(k => ['pages/' + k, pages[k]]), ...Object.keys(tokens).map(k => ['tokens/' + k, tokens[k]])]));
   DB.set('characters', clone(d.characters || {})); DB.set('handouts', clone(d.handouts || {})); DB.set('players', clone(d.players || {}));
+  if (d.imgmap) DB.set('imgmap', clone(d.imgmap));
   if (d.meta) DB.set('meta', clone(d.meta));
   sysMsg('방 백업을 복원했습니다.');
   return `복원 완료: 페이지 ${Object.keys(pages).length}, 토큰 ${Object.keys(tokens).length} (채팅은 복원하지 않음)`;
