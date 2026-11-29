@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>비상용 테이블</title>
 <style>
-:root{--bg:#15171c;--panel:#1d2027;--panel2:#262a33;--line:#363b47;--fg:#e6e8ee;--dim:#9aa1b0;--acc:#d9a441;--red:#c0504d;--green:#4f9d69}
+:root{--bg:#eceef2;--panel:#ffffff;--panel2:#f1f3f6;--line:#d3d7de;--fg:#1f2329;--dim:#6b7280;--acc:#d39a2c;--red:#c0504d;--green:#3f9a5c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif}
 button,input,select,textarea{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px}
 button{cursor:pointer}button:hover{border-color:var(--acc)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button.on{background:var(--acc);color:#1a1405;border-color:var(--acc)}
-button.danger{border-color:var(--red);color:#f0b6b4}
+button.danger{border-color:var(--red);color:#b03a37}
 input[type=checkbox]{width:auto}
 [hidden]{display:none!important}
 #join{max-width:420px;margin:8vh auto;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
@@ -22,7 +22,7 @@ input[type=checkbox]{width:auto}
 #join input[type=text]{width:100%}
 #join .row{display:flex;gap:8px;align-items:center;margin-top:12px}
 #join .btn{width:100%;margin-top:16px;background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:600;padding:9px}
-#err{color:#f0b6b4;margin-top:10px;font-size:13px;min-height:1em}
+#err{color:#b03a37;margin-top:10px;font-size:13px;min-height:1em}
 #app{display:flex;flex-direction:column;height:100%}
 #top{display:flex;gap:6px;align-items:center;padding:4px 8px;background:var(--panel);border-bottom:1px solid var(--line);min-height:38px;flex:none}
 #top .sp{flex:1}
@@ -31,12 +31,12 @@ input[type=checkbox]{width:auto}
 #top .tag{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #pageName{color:var(--fg)!important;font-weight:600;font-size:13px!important}
 #tConn{padding:1px 8px;border-radius:10px;border:1px solid var(--line)}
-#tConn.ok{color:#9fe0b4;border-color:#3d7a52}
-#tConn.bad{color:#ffb3b0;border-color:var(--red)}
-#pbar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:#191b21;border-bottom:1px solid var(--line);flex:none}
+#tConn.ok{color:#2e7d4a;border-color:#3d7a52}
+#tConn.bad{color:#b03a37;border-color:var(--red)}
+#pbar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--panel2);border-bottom:1px solid var(--line);flex:none}
 #pFind{width:130px;flex:none;padding:4px 8px}
 #pList{display:flex;gap:6px;overflow-x:auto;flex:1;padding-bottom:2px}
-#pList button{flex:none;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:6px 12px;height:44px;min-width:90px;background:#2a2e38}
+#pList button{flex:none;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:6px 12px;height:44px;min-width:90px;background:#fff}
 #toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:#4a2220;border:1px solid var(--red);color:#ffd8d6;padding:8px 14px;border-radius:8px;z-index:50;max-width:90vw;font-size:13px}
 #main{flex:1;display:flex;min-height:0;position:relative}
 #tools{width:48px;flex:none;display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px 0;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;z-index:21}
@@ -46,6 +46,10 @@ input[type=checkbox]{width:auto}
 #stage{flex:1;position:relative;overflow:hidden;background:#c3c7ce;touch-action:none;cursor:default}
 #stage.panning{cursor:grabbing}
 #stage.ruler{cursor:crosshair}
+#rpop{position:fixed;z-index:42;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:8px;display:flex;flex-direction:column;gap:6px;width:170px}
+#rpop .rr{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#rpop label{display:flex;gap:6px;align-items:center;font-size:13px}
+#rpop .h{color:var(--dim);font-size:11px}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;background:#f4f2ec;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 #gridov{position:absolute;inset:0;pointer-events:none;z-index:2}
 #rsvg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:9}
@@ -65,7 +69,7 @@ input[type=checkbox]{width:auto}
 .tok .miss{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#3a3f4c;border:1px dashed #667;color:#cfd3dc;font-size:20px;text-align:center;overflow:hidden}
 .tok.map .miss{background:#e6e3da;border-color:#b8b4a8;color:#8a867c}
 .tok.broken .miss{display:flex}.tok.broken img{display:none}
-.tok .nm{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:rgba(0,0,0,.65);padding:0 5px;border-radius:3px;pointer-events:none}
+.tok .nm{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#fff;background:rgba(0,0,0,.65);padding:0 5px;border-radius:3px;pointer-events:none}
 .tok .hp{position:absolute;left:0;right:0;top:-9px;height:6px;background:#000a;border-radius:3px;overflow:hidden;pointer-events:none}
 .tok .hp i{display:block;height:100%;background:var(--green)}
 .tok.map .nm,.tok.map .hp{display:none}
@@ -85,18 +89,18 @@ input[type=checkbox]{width:auto}
 .jsec{color:var(--dim);font-size:11px;margin:12px 0 4px;letter-spacing:.04em}
 .jrow{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;cursor:pointer}
 .jrow:hover{background:var(--panel2)}
-#snapbar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#24331f;border-bottom:1px solid #3d7a52;color:#cfeed8;font-size:13px;flex:none;flex-wrap:wrap}
+#snapbar{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#e6f4ea;border-bottom:1px solid #8cc7a0;color:#1e5c33;font-size:13px;flex:none;flex-wrap:wrap}
 #snapbar span{flex:1;min-width:200px}
 .trow{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:5px}
-.trow.now{background:#3a3218;outline:1px solid var(--acc)}
+.trow.now{background:#fbefd5;outline:1px solid var(--acc)}
 .trow .tn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow .tp{width:40px;text-align:right;font-weight:700;color:var(--acc)}
 .trow button{padding:1px 7px}
 .tok.turnnow{box-shadow:0 0 0 3px rgba(217,164,65,.9),0 0 16px rgba(217,164,65,.7)}
 .jghost{position:fixed;z-index:60;pointer-events:none;background:var(--panel2);border:1px solid var(--acc);border-radius:6px;padding:4px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.jrow .ic{width:26px;height:26px;border-radius:4px;background:#3a3f4c;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+.jrow .ic{width:26px;height:26px;border-radius:4px;background:#e3e6eb;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
 .jrow .who{margin-left:auto;color:var(--dim);font-size:11px;flex:none}
-.win{position:fixed;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.65);display:flex;flex-direction:column;width:380px;max-width:96vw;max-height:80vh}
+.win{position:fixed;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;width:380px;max-width:96vw;max-height:80vh}
 .win .wh{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--panel2);border-radius:8px 8px 0 0;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 .win .wh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .win .wh button{padding:2px 9px}
@@ -105,7 +109,7 @@ input[type=checkbox]{width:auto}
 .win table{border-collapse:collapse;width:100%;font-size:12.5px}
 .win td{border-bottom:1px solid var(--line);padding:3px 6px;vertical-align:top}
 .win td:first-child{color:var(--dim)}
-#ctx{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.6);padding:4px;min-width:170px}
+#ctx{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:4px;min-width:170px}
 #ctx button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:5px}
 #ctx button:hover{background:var(--panel2)}
 #ctx button.on{background:transparent;color:var(--acc)}
@@ -121,12 +125,12 @@ input[type=checkbox]{width:auto}
 #log .by{color:var(--acc);font-weight:700}
 #log .m.roll{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;margin-bottom:7px}
 #log .m.roll .fx{color:var(--dim);font-size:12px}
-#log .m.roll .res{color:#cfd3dc;font-size:12.5px}
+#log .m.roll .res{color:#444;font-size:12.5px}
 #log .ir{display:inline-block;min-width:36px;text-align:center;background:#fef68e;color:#111;font-weight:800;font-size:17px;border:2px solid #fef68e;border-radius:5px;padding:0 6px;margin-left:6px}
 #log .ir.crit{border-color:#3fb315}#log .ir.fail{border-color:#d02020}
-#log .m.em{color:#f3c1ff;font-style:italic;text-align:center}
-#log .m.wh{background:#2b2236;border-left:3px solid #a070d0;padding:4px 8px;border-radius:4px}
-#log .m.wh .wto{color:#c9a5f0;font-size:11px}
+#log .m.em{color:#8a3aa8;font-style:italic;text-align:center}
+#log .m.wh{background:#f1e9fa;border-left:3px solid #a070d0;padding:4px 8px;border-radius:4px}
+#log .m.wh .wto{color:#7a4fb0;font-size:11px}
 #log .m.sys{color:var(--dim)}
 #cin{display:flex;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
 #cin input{flex:1;min-width:0}
@@ -160,6 +164,7 @@ input[type=checkbox]{width:auto}
 </div>
 
 <div id="toast" hidden></div>
+<div id="rpop" hidden><div class="h">자 모양</div><div class="rr"><button class="rs on" data-shape="line">선</button><button class="rs" data-shape="circle">원</button><button class="rs" data-shape="cone">원뿔</button><button class="rs" data-shape="square">네모</button></div><label><input type="checkbox" id="rKeep"> 손 떼도 남기기</label><button id="rClear">남긴 모양 지우기</button></div>
 <div id="app" hidden>
   <div id="top">
     <button id="bPages" hidden title="페이지 막대 열기/닫기 (GM)">페이지</button>
@@ -174,11 +179,7 @@ input[type=checkbox]{width:auto}
   <div id="main">
     <div id="tools">
       <button id="bMove" class="on" title="선택 (빈 곳 끌기: 여러 개 선택, 오른쪽 버튼 끌기: 화면 이동)">선택</button>
-      <button id="bRuler" title="눈금자 (끌어서 재고, 손 떼면 사라짐)">자</button>
-      <button class="rs on" data-shape="line" title="직선" hidden>선</button>
-      <button class="rs" data-shape="circle" title="원 (반지름)" hidden>원</button>
-      <button class="rs" data-shape="cone" title="원뿔 (5e)" hidden>원뿔</button>
-      <button class="rs" data-shape="square" title="정사각형 (5e 큐브)" hidden>네모</button>
+      <button id="bRuler" title="눈금자 (누르면 모양 고르기)">자</button>
       <hr class="gmonly">
       <button id="bLmap" class="lay gmonly" title="맵 레이어에서 작업">맵</button>
       <button id="bLobj" class="lay gmonly on" title="토큰 레이어에서 작업">토큰</button>
@@ -191,7 +192,7 @@ input[type=checkbox]{width:auto}
       <hr>
       <button id="bTurn" title="턴 순서">턴</button>
     </div>
-    <div id="stage"><div id="world" data-layer="objects"><div id="gridov"></div><svg id="rsvg"><path id="rsh" fill="rgba(255,190,40,.22)" stroke="#e0a100" stroke-width="3" visibility="hidden"/><line id="rl" stroke="#e08a00" stroke-width="3" stroke-dasharray="8 5" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/><text id="rt" fill="#ffd34d" stroke="#000" stroke-width="3" paint-order="stroke" font-size="28" font-weight="700" visibility="hidden"></text></svg></div><div id="mq" hidden></div><div id="hud"></div></div>
+    <div id="stage"><div id="world" data-layer="objects"><div id="gridov"></div><svg id="rsvg"><g id="marks"></g><path id="rsh" fill="rgba(255,190,40,.22)" stroke="#e0a100" stroke-width="3" visibility="hidden"/><line id="rl" stroke="#e08a00" stroke-width="3" stroke-dasharray="8 5" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/><text id="rt" fill="#ffd34d" stroke="#000" stroke-width="3" paint-order="stroke" font-size="28" font-weight="700" visibility="hidden"></text></svg></div><div id="mq" hidden></div><div id="hud"></div></div>
     <div id="side">
       <div id="tabs"><button id="tChat" class="on" data-tab="pChat">채팅</button><button id="bHand" data-tab="pJournal">저널</button><button id="bGMt" data-tab="pSet">설정</button></div>
       <div id="pChat" class="pane">
@@ -303,7 +304,7 @@ async function fbDB(room) {
 }
 
 /* ---------- 상태 ---------- */
-const S = { room: '', name: '', gm: false, pages: {}, tokens: {}, meta: {}, chars: {}, hands: {}, players: {}, imgmap: {}, turn: [], snap: null, me: '', cur: null };
+const S = { room: '', name: '', gm: false, pages: {}, tokens: {}, meta: {}, chars: {}, hands: {}, players: {}, imgmap: {}, turn: [], snap: null, marks: {}, me: '', cur: null };
 let DB = null;
 const view = { s: 1, x: 0, y: 0 };
 const els = new Map();
@@ -346,6 +347,7 @@ function subscribe() {
   DB.onValue('handouts', v => { S.hands = v || {}; renderHands(); });
   DB.onValue('turn', v => { const was = (S.turn || []).length; S.turn = Array.isArray(v) ? v.filter(Boolean) : Object.values(v || {}); renderTurn(!was && S.turn.length > 0); });
   DB.onValue('snap', v => { S.snap = v; renderSnapBar(); });
+  DB.onValue('marks', v => { S.marks = v || {}; renderMarks(); });
   DB.onChild('tokens', {
     added: (id, t) => { S.tokens[id] = t; upsert(id); },
     changed: (id, t) => { S.tokens[id] = t; upsert(id); if (id === dlgTok) renderSel(); if (selIds.has(id)) hud(); },
@@ -379,7 +381,7 @@ function applyPage(force) {
   if (!changed) return;
   drawGrid();
   els.forEach((e, tid) => place(tid));
-  hideRuler(); select([]);
+  hideRuler(); select([]); renderMarks();
   fit();
 }
 function drawGrid() {
@@ -512,10 +514,13 @@ $('#bZp').onclick = () => { const r = $('#stage').getBoundingClientRect(); zoomA
 $('#bZm').onclick = () => { const r = $('#stage').getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 0.8); };
 $('#bGrid').onclick = e => { showGrid = !showGrid; e.currentTarget.classList.toggle('on', showGrid); drawGrid(); };
 $('#bMove').onclick = () => setTool('move');
-$('#bRuler').onclick = () => setTool(tool === 'ruler' ? 'move' : 'ruler');
 let rshape = 'line';
-document.querySelectorAll('#tools .rs').forEach(b => { b.onclick = () => { rshape = b.dataset.shape; document.querySelectorAll('#tools .rs').forEach(x => x.classList.toggle('on', x === b)); }; });
-function setTool(t) { tool = t; document.querySelectorAll('#tools .rs').forEach(b => { b.hidden = t !== 'ruler'; }); $('#bMove').classList.toggle('on', t === 'move'); $('#bRuler').classList.toggle('on', t === 'ruler'); $('#stage').classList.toggle('ruler', t === 'ruler'); if (t !== 'ruler') hideRuler(); }
+function rpopShow(on) { const pp = $('#rpop'); pp.hidden = !on; if (on) { const r = $('#bRuler').getBoundingClientRect(); pp.style.left = (r.right + 6) + 'px'; pp.style.top = Math.max(4, Math.min(r.top, innerHeight - pp.offsetHeight - 4)) + 'px'; } }
+$('#bRuler').onclick = () => { if (!$('#rpop').hidden) { rpopShow(false); return; } setTool('ruler'); rpopShow(true); };
+document.querySelectorAll('#rpop .rs').forEach(b => { b.onclick = () => { rshape = b.dataset.shape; document.querySelectorAll('#rpop .rs').forEach(x => x.classList.toggle('on', x === b)); setTool('ruler'); rpopShow(false); }; });
+$('#rClear').onclick = () => { const u = {}; Object.keys(S.marks || {}).forEach(k => { const m = S.marks[k]; if (m && m.pg === S.cur && (S.gm || m.by === S.name)) u['marks/' + k] = null; }); if (Object.keys(u).length) DB.update(u); rpopShow(false); };
+document.addEventListener('pointerdown', e => { if (!$('#rpop').hidden && !e.target.closest('#rpop,#bRuler')) rpopShow(false); }, true);
+function setTool(t) { tool = t; if (t !== 'ruler') rpopShow(false); $('#bMove').classList.toggle('on', t === 'move'); $('#bRuler').classList.toggle('on', t === 'ruler'); $('#stage').classList.toggle('ruler', t === 'ruler'); if (t !== 'ruler') hideRuler(); }
 // GM 레이어: 지금 고른 레이어의 토큰만 누를 수 있음 (롤20과 같음)
 function setLayer(l) { layer = l; $('#world').dataset.layer = l; [['bLmap', 'map'], ['bLobj', 'objects'], ['bLgm', 'gmlayer']].forEach(([b, v]) => $('#' + b).classList.toggle('on', v === l)); select([]); }
 $('#bLmap').onclick = () => setLayer('map'); $('#bLobj').onclick = () => setLayer('objects'); $('#bLgm').onclick = () => setLayer('gmlayer');
@@ -573,7 +578,7 @@ stage.addEventListener('pointermove', ev => {
     const r = stage.getBoundingClientRect(); const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
     zoomAt(mx, my, (pinch.s * d / pinch.d) / view.s); return;
   }
-  if (ruler) { const w = toWorld(ev); showRuler(ruler.x, ruler.y, w.x, w.y); return; }
+  if (ruler) { const w = toWorld(ev); ruler.x2 = w.x; ruler.y2 = w.y; showRuler(ruler.x, ruler.y, w.x, w.y); return; }
   if (mq) {
     mq.b = toWorld(ev); const r = stage.getBoundingClientRect(), q = $('#mq');
     q.hidden = false; q.style.left = (Math.min(mq.sx, ev.clientX) - r.left) + 'px'; q.style.top = (Math.min(mq.sy, ev.clientY) - r.top) + 'px';
@@ -598,7 +603,7 @@ function endMq(apply) {
 }
 function endPtr(ev) {
   ptrs.delete(ev.pointerId); cancelPress();
-  if (ruler) hideRuler();
+  if (ruler) { if ($('#rKeep').checked && ruler.x2 !== undefined && (ruler.x2 !== ruler.x || ruler.y2 !== ruler.y)) DB.push('marks', { pg: S.cur, s: rshape, x1: Math.round(ruler.x), y1: Math.round(ruler.y), x2: Math.round(ruler.x2), y2: Math.round(ruler.y2), by: S.name }); hideRuler(); }
   if (ptrs.size < 2) pinch = null;
   endMq(true);
   if (drag) {
@@ -638,20 +643,35 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
 window.addEventListener('blur', () => { spaceDown = false; });
+function shapeOf(shape, x1, y1, x2, y2) {
+  const p = S.pages[S.cur] || {}; const dx = x2 - x1, dy = y2 - y1;
+  const n = Math.round(Math.max(Math.abs(dx), Math.abs(dy)) / GRID);   // 5e 방식: 대각선도 1칸
+  const dist = `${Math.round(n * (p.sn || 5))} ${p.su || 'ft'}`;
+  const len = Math.hypot(dx, dy), r = n * GRID;
+  let d = '', label = dist;
+  if (shape === 'circle') { d = r ? `M ${x1 - r} ${y1} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z` : ''; label = '반지름 ' + dist; }
+  else if (shape === 'cone') { if (len > 0) { const ux = dx / len, uy = dy / len, ex = x1 + ux * r, ey = y1 + uy * r, hw = r / 2; d = `M ${x1} ${y1} L ${ex - uy * hw} ${ey + ux * hw} L ${ex + uy * hw} ${ey - ux * hw} Z`; } label = '원뿔 ' + dist; }
+  else if (shape === 'square') { const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1; d = r ? `M ${x1} ${y1} h ${sx * r} v ${sy * r} h ${-sx * r} Z` : ''; label = '한 변 ' + dist; }
+  return { d, label };
+}
 function showRuler(x1, y1, x2, y2) {
   const l = $('#rl'), t = $('#rt'), sh = $('#rsh');
   l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); l.setAttribute('visibility', 'visible');
-  const p = S.pages[S.cur] || {}; const dx = x2 - x1, dy = y2 - y1;
-  const sq = Math.max(Math.abs(dx), Math.abs(dy)) / GRID;   // 5e 방식: 대각선도 1칸
-  const n = Math.round(sq), unit = p.sn || 5, dist = `${n}칸 (${Math.round(n * unit)} ${p.su || 'ft'})`;
-  const len = Math.hypot(dx, dy), r = n * GRID;
-  let d = '', label = dist;
-  if (rshape === 'circle') { d = `M ${x1 - r} ${y1} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z`; label = '반지름 ' + dist; }
-  else if (rshape === 'cone' && len > 0) { const ux = dx / len, uy = dy / len, ex = x1 + ux * r, ey = y1 + uy * r, hw = r / 2; d = `M ${x1} ${y1} L ${ex - uy * hw} ${ey + ux * hw} L ${ex + uy * hw} ${ey - ux * hw} Z`; label = '원뿔 ' + dist; }
-  else if (rshape === 'square') { const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1; d = `M ${x1} ${y1} h ${sx * r} v ${sy * r} h ${-sx * r} Z`; label = '한 변 ' + dist; }
+  const { d, label } = shapeOf(rshape, x1, y1, x2, y2);
   sh.setAttribute('d', d); sh.setAttribute('visibility', d ? 'visible' : 'hidden');
   t.textContent = label;
   t.setAttribute('x', x2 + 10); t.setAttribute('y', y2 - 10); t.setAttribute('font-size', 28 / Math.max(view.s, 0.3)); t.setAttribute('visibility', 'visible');
+}
+function renderMarks() {
+  const NS = 'http://www.w3.org/2000/svg', g = $('#marks'); g.replaceChildren();
+  Object.keys(S.marks || {}).forEach(k => {
+    const m = S.marks[k]; if (!m || m.pg !== S.cur) return;
+    const { d, label } = shapeOf(m.s, m.x1, m.y1, m.x2, m.y2);
+    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); Object.entries(at).forEach(([a, v]) => e.setAttribute(a, v)); g.append(e); return e; };
+    if (d) mk('path', { d, fill: 'rgba(255,190,40,.18)', stroke: '#e0a100', 'stroke-width': 3, 'data-k': k });
+    else mk('line', { x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2, stroke: '#e08a00', 'stroke-width': 3, 'stroke-dasharray': '8 5', 'data-k': k });
+    mk('text', { x: m.x2 + 10, y: m.y2 - 10, fill: '#ffd34d', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke', 'font-size': 24, 'font-weight': 700 }).textContent = label;
+  });
 }
 function hideRuler() { $('#rsh').setAttribute('visibility', 'hidden'); $('#rl').setAttribute('visibility', 'hidden'); $('#rt').setAttribute('visibility', 'hidden'); ruler = null; }
 
