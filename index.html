@@ -40,13 +40,13 @@ input[type=checkbox]{width:auto}
 #toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:#4a2220;border:1px solid var(--red);color:#ffd8d6;padding:8px 14px;border-radius:8px;z-index:50;max-width:90vw;font-size:13px}
 #main{flex:1;display:flex;min-height:0;position:relative}
 #tools{width:48px;flex:none;display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px 0;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;z-index:21}
-#tools button{width:38px;height:38px;padding:0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;flex:none}
+#tools button{width:38px;height:38px;padding:0;font-size:12px;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center;flex:none}
 #tools button.lay{font-size:12px;font-weight:700}
 #tools hr{width:30px;border:0;border-top:1px solid var(--line);margin:3px 0;flex:none}
-#stage{flex:1;position:relative;overflow:hidden;background:#0e1014;touch-action:none;cursor:default}
+#stage{flex:1;position:relative;overflow:hidden;background:#c3c7ce;touch-action:none;cursor:default}
 #stage.panning{cursor:grabbing}
 #stage.ruler{cursor:crosshair}
-#world{position:absolute;left:0;top:0;transform-origin:0 0;background:#23262e}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;background:#f4f2ec;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 #gridov{position:absolute;inset:0;pointer-events:none;z-index:2}
 #rsvg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:9}
 #mq{position:absolute;border:1px dashed #8fbaff;background:rgba(80,140,255,.13);pointer-events:none;z-index:12}
@@ -63,6 +63,7 @@ input[type=checkbox]{width:auto}
 .tok.objects img,.tok.gmlayer img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
 .tok.ghost{opacity:.4}
 .tok .miss{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#3a3f4c;border:1px dashed #667;color:#cfd3dc;font-size:20px;text-align:center;overflow:hidden}
+.tok.map .miss{background:#e6e3da;border-color:#b8b4a8;color:#8a867c}
 .tok.broken .miss{display:flex}.tok.broken img{display:none}
 .tok .nm{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:rgba(0,0,0,.65);padding:0 5px;border-radius:3px;pointer-events:none}
 .tok .hp{position:absolute;left:0;right:0;top:-9px;height:6px;background:#000a;border-radius:3px;overflow:hidden;pointer-events:none}
@@ -93,7 +94,7 @@ input[type=checkbox]{width:auto}
 .trow button{padding:1px 7px}
 .tok.turnnow{box-shadow:0 0 0 3px rgba(217,164,65,.9),0 0 16px rgba(217,164,65,.7)}
 .jghost{position:fixed;z-index:60;pointer-events:none;background:var(--panel2);border:1px solid var(--acc);border-radius:6px;padding:4px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.jrow .ic{width:26px;height:26px;border-radius:4px;background:#3a3f4c;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.jrow .ic{width:26px;height:26px;border-radius:4px;background:#3a3f4c;display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
 .jrow .who{margin-left:auto;color:var(--dim);font-size:11px;flex:none}
 .win{position:fixed;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.65);display:flex;flex-direction:column;width:380px;max-width:96vw;max-height:80vh}
 .win .wh{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--panel2);border-radius:8px 8px 0 0;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -161,19 +162,23 @@ input[type=checkbox]{width:auto}
 <div id="toast" hidden></div>
 <div id="app" hidden>
   <div id="top">
-    <button id="bPages" hidden title="페이지 막대 열기/닫기 (GM)">📄 페이지</button>
+    <button id="bPages" hidden title="페이지 막대 열기/닫기 (GM)">페이지</button>
     <span class="tag" id="pageName"></span>
     <span class="sp"></span>
     <span class="tag" id="tRoom"></span><span id="tConn" class="tag" title="서버 연결 상태">연결 확인 중</span>
     <select id="meSel" hidden title="Roll20에서 내 플레이어 (내 토큰을 정함)"></select>
-    <button id="bPanel" title="오른쪽 창 열기/닫기">☰</button>
+    <button id="bPanel" title="오른쪽 창 열기/닫기">창</button>
   </div>
   <div id="pbar" hidden><input type="text" id="pFind" placeholder="페이지 찾기" autocomplete="off"><div id="pList"></div></div>
   <div id="snapbar" hidden></div>
   <div id="main">
     <div id="tools">
-      <button id="bMove" class="on" title="선택 (빈 곳 끌기: 여러 개 선택, 오른쪽 버튼 끌기: 화면 이동)">↖</button>
-      <button id="bRuler" title="눈금자">📏</button>
+      <button id="bMove" class="on" title="선택 (빈 곳 끌기: 여러 개 선택, 오른쪽 버튼 끌기: 화면 이동)">선택</button>
+      <button id="bRuler" title="눈금자 (끌어서 재고, 손 떼면 사라짐)">자</button>
+      <button class="rs on" data-shape="line" title="직선" hidden>선</button>
+      <button class="rs" data-shape="circle" title="원 (반지름)" hidden>원</button>
+      <button class="rs" data-shape="cone" title="원뿔 (5e)" hidden>원뿔</button>
+      <button class="rs" data-shape="square" title="정사각형 (5e 큐브)" hidden>네모</button>
       <hr class="gmonly">
       <button id="bLmap" class="lay gmonly" title="맵 레이어에서 작업">맵</button>
       <button id="bLobj" class="lay gmonly on" title="토큰 레이어에서 작업">토큰</button>
@@ -181,14 +186,14 @@ input[type=checkbox]{width:auto}
       <hr>
       <button id="bZp" title="확대">＋</button>
       <button id="bZm" title="축소">－</button>
-      <button id="bFit" title="화면에 맞춤">⤢</button>
+      <button id="bFit" title="화면에 맞춤">맞춤</button>
       <button id="bGrid" class="on" title="격자 보이기">#</button>
       <hr>
-      <button id="bTurn" title="턴 순서">⏱</button>
+      <button id="bTurn" title="턴 순서">턴</button>
     </div>
-    <div id="stage"><div id="world" data-layer="objects"><div id="gridov"></div><svg id="rsvg"><line id="rl" stroke="#ffd34d" stroke-width="3" stroke-dasharray="8 5" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/><text id="rt" fill="#ffd34d" stroke="#000" stroke-width="3" paint-order="stroke" font-size="28" font-weight="700" visibility="hidden"></text></svg></div><div id="mq" hidden></div><div id="hud"></div></div>
+    <div id="stage"><div id="world" data-layer="objects"><div id="gridov"></div><svg id="rsvg"><path id="rsh" fill="rgba(255,190,40,.22)" stroke="#e0a100" stroke-width="3" visibility="hidden"/><line id="rl" stroke="#e08a00" stroke-width="3" stroke-dasharray="8 5" x1="0" y1="0" x2="0" y2="0" visibility="hidden"/><text id="rt" fill="#ffd34d" stroke="#000" stroke-width="3" paint-order="stroke" font-size="28" font-weight="700" visibility="hidden"></text></svg></div><div id="mq" hidden></div><div id="hud"></div></div>
     <div id="side">
-      <div id="tabs"><button id="tChat" class="on" data-tab="pChat">💬 채팅</button><button id="bHand" data-tab="pJournal">📖 저널</button><button id="bGMt" data-tab="pSet">⚙ 설정</button></div>
+      <div id="tabs"><button id="tChat" class="on" data-tab="pChat">채팅</button><button id="bHand" data-tab="pJournal">저널</button><button id="bGMt" data-tab="pSet">설정</button></div>
       <div id="pChat" class="pane">
         <div id="log"></div>
         <div id="cin"><input type="text" id="cText" placeholder="메시지 / 굴림: /r 2d6+3 · 귓속말: /w 이름 내용 · /gr 1d20" autocomplete="off"><button id="cSend">전송</button></div>
@@ -380,7 +385,7 @@ function applyPage(force) {
 function drawGrid() {
   const g = $('#gridov');
   g.style.display = showGrid ? 'block' : 'none';
-  g.style.backgroundImage = 'linear-gradient(rgba(255,255,255,.28) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.28) 2px,transparent 2px)';
+  g.style.backgroundImage = 'linear-gradient(rgba(0,0,0,.22) 2px,transparent 2px),linear-gradient(90deg,rgba(0,0,0,.22) 2px,transparent 2px)';
   g.style.backgroundSize = GRID + 'px ' + GRID + 'px';
 }
 
@@ -507,8 +512,10 @@ $('#bZp').onclick = () => { const r = $('#stage').getBoundingClientRect(); zoomA
 $('#bZm').onclick = () => { const r = $('#stage').getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 0.8); };
 $('#bGrid').onclick = e => { showGrid = !showGrid; e.currentTarget.classList.toggle('on', showGrid); drawGrid(); };
 $('#bMove').onclick = () => setTool('move');
-$('#bRuler').onclick = () => setTool('ruler');
-function setTool(t) { tool = t; $('#bMove').classList.toggle('on', t === 'move'); $('#bRuler').classList.toggle('on', t === 'ruler'); $('#stage').classList.toggle('ruler', t === 'ruler'); if (t !== 'ruler') hideRuler(); }
+$('#bRuler').onclick = () => setTool(tool === 'ruler' ? 'move' : 'ruler');
+let rshape = 'line';
+document.querySelectorAll('#tools .rs').forEach(b => { b.onclick = () => { rshape = b.dataset.shape; document.querySelectorAll('#tools .rs').forEach(x => x.classList.toggle('on', x === b)); }; });
+function setTool(t) { tool = t; document.querySelectorAll('#tools .rs').forEach(b => { b.hidden = t !== 'ruler'; }); $('#bMove').classList.toggle('on', t === 'move'); $('#bRuler').classList.toggle('on', t === 'ruler'); $('#stage').classList.toggle('ruler', t === 'ruler'); if (t !== 'ruler') hideRuler(); }
 // GM 레이어: 지금 고른 레이어의 토큰만 누를 수 있음 (롤20과 같음)
 function setLayer(l) { layer = l; $('#world').dataset.layer = l; [['bLmap', 'map'], ['bLobj', 'objects'], ['bLgm', 'gmlayer']].forEach(([b, v]) => $('#' + b).classList.toggle('on', v === l)); select([]); }
 $('#bLmap').onclick = () => setLayer('map'); $('#bLobj').onclick = () => setLayer('objects'); $('#bLgm').onclick = () => setLayer('gmlayer');
@@ -591,6 +598,7 @@ function endMq(apply) {
 }
 function endPtr(ev) {
   ptrs.delete(ev.pointerId); cancelPress();
+  if (ruler) hideRuler();
   if (ptrs.size < 2) pinch = null;
   endMq(true);
   if (drag) {
@@ -631,14 +639,21 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
 window.addEventListener('blur', () => { spaceDown = false; });
 function showRuler(x1, y1, x2, y2) {
-  const l = $('#rl'), t = $('#rt');
+  const l = $('#rl'), t = $('#rt'), sh = $('#rsh');
   l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); l.setAttribute('visibility', 'visible');
-  const p = S.pages[S.cur] || {}; const sq = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / GRID;
-  const n = Math.round(sq); const unit = p.sn || 5;
-  t.textContent = `${n}칸 (${Math.round(sq * unit)} ${p.su || 'ft'})`;
+  const p = S.pages[S.cur] || {}; const dx = x2 - x1, dy = y2 - y1;
+  const sq = Math.max(Math.abs(dx), Math.abs(dy)) / GRID;   // 5e 방식: 대각선도 1칸
+  const n = Math.round(sq), unit = p.sn || 5, dist = `${n}칸 (${Math.round(n * unit)} ${p.su || 'ft'})`;
+  const len = Math.hypot(dx, dy), r = n * GRID;
+  let d = '', label = dist;
+  if (rshape === 'circle') { d = `M ${x1 - r} ${y1} a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0 Z`; label = '반지름 ' + dist; }
+  else if (rshape === 'cone' && len > 0) { const ux = dx / len, uy = dy / len, ex = x1 + ux * r, ey = y1 + uy * r, hw = r / 2; d = `M ${x1} ${y1} L ${ex - uy * hw} ${ey + ux * hw} L ${ex + uy * hw} ${ey - ux * hw} Z`; label = '원뿔 ' + dist; }
+  else if (rshape === 'square') { const sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1; d = `M ${x1} ${y1} h ${sx * r} v ${sy * r} h ${-sx * r} Z`; label = '한 변 ' + dist; }
+  sh.setAttribute('d', d); sh.setAttribute('visibility', d ? 'visible' : 'hidden');
+  t.textContent = label;
   t.setAttribute('x', x2 + 10); t.setAttribute('y', y2 - 10); t.setAttribute('font-size', 28 / Math.max(view.s, 0.3)); t.setAttribute('visibility', 'visible');
 }
-function hideRuler() { $('#rl').setAttribute('visibility', 'hidden'); $('#rt').setAttribute('visibility', 'hidden'); ruler = null; }
+function hideRuler() { $('#rsh').setAttribute('visibility', 'hidden'); $('#rl').setAttribute('visibility', 'hidden'); $('#rt').setAttribute('visibility', 'hidden'); ruler = null; }
 
 /* ---------- 선택 / 토큰 위 동그라미 (체력·방어도) ---------- */
 function select(ids) { selIds.clear(); ids.forEach(k => selIds.add(k)); els.forEach((e, k) => e.classList.toggle('sel', selIds.has(k))); hud(); }
@@ -684,14 +699,14 @@ function openCtx(cx, cy) {
   const it = (text, fn, on) => el('button', { text, class: on ? 'on' : '', onclick: () => { hideCtx(); fn(); } });
   const kids = [];
   if (ids.length > 1) kids.push(el('div', { class: 'h', text: `${ids.length}개 선택됨` }));
-  if (one && (S.gm || owns(one))) kids.push(it('⚙ 토큰 설정…', () => openTok(ids[0])));
-  if (one && one.rep && S.chars[one.rep] && charVisible(one.rep)) kids.push(it('👤 캐릭터 시트 열기', () => openChar(one.rep)));
+  if (one && (S.gm || owns(one))) kids.push(it('토큰 설정…', () => openTok(ids[0])));
+  if (one && one.rep && S.chars[one.rep] && charVisible(one.rep)) kids.push(it('캐릭터 시트 열기', () => openChar(one.rep)));
   if (S.gm) {
     kids.push(el('div', { class: 'sep' }), el('div', { class: 'h', text: '레이어로 옮기기' }));
-    [['map', '맵'], ['objects', '토큰'], ['gmlayer', 'GM 레이어']].forEach(([l, n]) => kids.push(it((one && one.layer === l ? '✓ ' : '　') + n, () => { const u = {}; ids.forEach(k => { u[`tokens/${k}/layer`] = l; }); DB.update(u); select([]); }, one && one.layer === l)));
+    [['map', '맵'], ['objects', '토큰'], ['gmlayer', 'GM 레이어']].forEach(([l, n]) => kids.push(it(n + (one && one.layer === l ? ' (지금)' : ''), () => { const u = {}; ids.forEach(k => { u[`tokens/${k}/layer`] = l; }); DB.update(u); select([]); }, one && one.layer === l)));
     kids.push(el('div', { class: 'sep' }));
-    if (layer !== 'map') { const hid = ids.some(k => S.tokens[k].hidden); kids.push(it(hid ? '👁 플레이어에게 보이기' : '🙈 플레이어에게 숨기기', () => { const u = {}; ids.forEach(k => { u[`tokens/${k}/hidden`] = !hid; }); DB.update(u); })); }
-    kids.push(it('🗑 삭제 (Delete)', () => delToks(ids)));
+    if (layer !== 'map') { const hid = ids.some(k => S.tokens[k].hidden); kids.push(it(hid ? '플레이어에게 보이기' : '플레이어에게 숨기기', () => { const u = {}; ids.forEach(k => { u[`tokens/${k}/hidden`] = !hid; }); DB.update(u); })); }
+    kids.push(it('삭제 (Delete)', () => delToks(ids)));
   }
   if (!kids.length) return;
   const box = $('#ctx'); box.replaceChildren(...kids); box.style.left = '0px'; box.style.top = '0px'; box.hidden = false;
@@ -706,7 +721,7 @@ const wins = new Map(); let winZ = 30, winN = 0;
 function openWin(key, title, body, keep) {
   let w = wins.get(key);
   if (!w) {
-    const head = el('div', { class: 'wh' }, el('b'), el('button', { text: '✕', title: '닫기', onclick: () => closeWin(key) }));
+    const head = el('div', { class: 'wh' }, el('b'), el('button', { text: '×', title: '닫기', onclick: () => closeWin(key) }));
     w = el('div', { class: 'win', 'data-k': key }, head, el('div', { class: 'wb' }));
     const n = winN++ % 6; w.style.left = (70 + n * 30) + 'px'; w.style.top = (60 + n * 30) + 'px';
     w.addEventListener('pointerdown', () => { w.style.zIndex = ++winZ; });
@@ -752,10 +767,10 @@ function renderSel() {
     kids.push(el('div', { class: 'f', style: 'flex-wrap:wrap' }, el('label', { text: '주인' }), chk(c.includes('all'), '모두', v => setCtl('all', v)), ...Object.keys(S.players).map(k => chk(c.includes(k), S.players[k].name || k, v => setCtl(k, v)))));
   }
   const btns = [];
-  if (t.rep && S.chars[t.rep] && charVisible(t.rep)) btns.push(el('button', { text: '👤 캐릭터 시트', onclick: () => openChar(t.rep) }));
+  if (t.rep && S.chars[t.rep] && charVisible(t.rep)) btns.push(el('button', { text: '캐릭터 시트', onclick: () => openChar(t.rep) }));
   if (S.gm) btns.push(el('button', { class: 'danger', text: '삭제', onclick: () => { delToks([id]); closeWin('tok'); } }));
   if (btns.length) kids.push(el('div', { class: 'f' }, ...btns));
-  openWin('tok', '⚙ ' + (seesName(t) ? (t.name || '(이름 없음)') : '(알 수 없음)') + (!S.gm && owns(t) ? ' (내 토큰)' : ''), el('div', { id: 'sel' }, ...kids), true);
+  openWin('tok', (seesName(t) ? (t.name || '(이름 없음)') : '(알 수 없음)') + (!S.gm && owns(t) ? ' (내 토큰)' : ''), el('div', { id: 'sel' }, ...kids), true);
 }
 
 /* ---------- GM 도구 ---------- */
@@ -776,8 +791,8 @@ function renderHands() {
   const q = jq.trim().toLowerCase(), hit = o => !q || String(o.name || '').toLowerCase().includes(q);
   const ck = Object.keys(S.chars).filter(k => charVisible(k) && hit(S.chars[k])).sort(byName(S.chars));
   const hk = Object.keys(S.hands).filter(k => (S.gm || handShared(S.hands[k])) && hit(S.hands[k])).sort(byName(S.hands));
-  const rowC = k => el('div', { class: 'jrow char', 'data-k': k, title: S.gm ? '누르면 시트, 끌어서 맵에 놓으면 토큰' : '', onclick: e => { if (jdrag && jdrag.used) return; openChar(k); }, onpointerdown: e => startJDrag(e, k) }, el('span', { class: 'ic', text: '👤' }), el('span', { text: S.chars[k].name || '(이름 없음)' }));
-  const rowH = k => { const h = S.hands[k]; return el('div', { class: 'jrow hand', 'data-k': k, onclick: () => openHand(k) }, el('span', { class: 'ic', text: '📜' }), el('span', { text: h.name || '(제목 없음)' }), S.gm ? el('span', { class: 'who', text: handShared(h) ? '공개' : 'GM만' }) : ''); };
+  const rowC = k => el('div', { class: 'jrow char', 'data-k': k, title: S.gm ? '누르면 시트, 끌어서 맵에 놓으면 토큰' : '', onclick: e => { if (jdrag && jdrag.used) return; openChar(k); }, onpointerdown: e => startJDrag(e, k) }, el('span', { class: 'ic', text: '인' }), el('span', { text: S.chars[k].name || '(이름 없음)' }));
+  const rowH = k => { const h = S.hands[k]; return el('div', { class: 'jrow hand', 'data-k': k, onclick: () => openHand(k) }, el('span', { class: 'ic', text: '글' }), el('span', { text: h.name || '(제목 없음)' }), S.gm ? el('span', { class: 'who', text: handShared(h) ? '공개' : 'GM만' }) : ''); };
   box.querySelector('.jlist').replaceChildren(
     el('div', { class: 'jsec', text: `캐릭터 (${ck.length})` }), ...(ck.length ? ck.map(rowC) : [el('div', { class: 'hint', text: S.gm ? '불러온 캐릭터가 없습니다.' : '내 캐릭터가 없습니다.' })]),
     el('div', { class: 'jsec', text: `핸드아웃 (${hk.length})` }), ...(hk.length ? hk.map(rowH) : [el('div', { class: 'hint', text: S.gm ? '불러온 핸드아웃이 없습니다.' : '공개된 핸드아웃이 없습니다.' })]));
@@ -786,7 +801,7 @@ function openHand(k, keep) {
   const h = S.hands[k]; if (!h) return; const sh = handShared(h);
   const kids = [el('pre', { text: h.text || '(내용 없음)' })];
   if (S.gm) kids.push(el('div', { class: 'f' }, el('button', { text: sh ? '플레이어에게 숨기기' : '모두에게 공개', onclick: () => DB.set('handouts/' + k + '/pl', sh ? '' : 'all') }), el('span', { class: 'hint', text: sh ? '지금 플레이어에게 보입니다.' : '지금 GM만 봅니다.' })));
-  openWin('h:' + k, '📜 ' + (h.name || '(제목 없음)'), kids, keep);
+  openWin('h:' + k, (h.name || '(제목 없음)'), kids, keep);
 }
 // 저널에서 캐릭터를 끌어 맵에 놓기 (GM). 이 캐릭터의 기존 토큰을 본떠 새 토큰을 만듦
 let jdrag = null;
@@ -797,7 +812,7 @@ function startJDrag(e, cid) {
   const mv = ev => {
     if (!jdrag) return;
     if (!jdrag.used && Math.hypot(ev.clientX - jdrag.x, ev.clientY - jdrag.y) < 6) return;
-    if (!jdrag.used) { jdrag.used = true; jdrag.ghost = el('div', { class: 'jghost', text: '👤 ' + ((S.chars[cid] || {}).name || '') }); document.body.append(jdrag.ghost); }
+    if (!jdrag.used) { jdrag.used = true; jdrag.ghost = el('div', { class: 'jghost', text: (S.chars[cid] || {}).name || '' }); document.body.append(jdrag.ghost); }
     jdrag.ghost.style.left = (ev.clientX + 12) + 'px'; jdrag.ghost.style.top = (ev.clientY + 8) + 'px';
   };
   const up = ev => {
@@ -833,8 +848,8 @@ function openChar(cid, keep) {
   const draw = q => { q = (q || '').toLowerCase(); tb.replaceChildren(...ks.filter(k => !q || k.toLowerCase().includes(q)).map(k => el('tr', {}, el('td', { text: k }), el('td', { text: attrs[k][0] + (attrs[k][1] ? ' / ' + attrs[k][1] : '') })))); };
   draw('');
   const body = ks.length ? [el('input', { class: 'jfind', type: 'text', placeholder: '수치 찾기 (예: hp, str)', autocomplete: 'off', oninput: e => draw(e.target.value) }), tb] : [el('div', { class: 'hint', text: '덤프에 수치가 없습니다.' })];
-  if (S.gm) body.unshift(el('div', { class: 'f' }, el('button', { text: '🗺 맵 가운데에 토큰 놓기', onclick: () => placeChar(cid) }), el('span', { class: 'hint', text: '저널에서 끌어다 놓아도 돼요' })));
-  openWin('c:' + cid, '👤 ' + (c.name || '(이름 없음)'), body, keep);
+  if (S.gm) body.unshift(el('div', { class: 'f' }, el('button', { text: '맵 가운데에 토큰 놓기', onclick: () => placeChar(cid) }), el('span', { class: 'hint', text: '저널에서 끌어다 놓아도 돼요' })));
+  openWin('c:' + cid, (c.name || '(이름 없음)'), body, keep);
 }
 function renderSet() {
   const help = [
@@ -848,7 +863,7 @@ function renderSet() {
     '토큰 위 초록 동그라미(체력)에 -5, +3, 12 입력: 깎기/더하기/바꾸기',
     '채팅: /r 2d6+3 · 글 중간에 [[1d20+5]] · /w 이름 귓속말 · /gr 1d20 GM에게만 굴림 · /em 행동'
   ];
-  if (S.gm) help.push('GM: 왼쪽 맵/토큰/GM 버튼으로 작업할 레이어 고르기 · Delete: 삭제 · Ctrl+Z: 삭제 되돌리기 · 위쪽 📄 페이지: 모두를 다른 페이지로');
+  if (S.gm) help.push('GM: 왼쪽 맵/토큰/GM 버튼으로 작업할 레이어 고르기 · Delete: 삭제 · Ctrl+Z: 삭제 되돌리기 · 위쪽 페이지 버튼: 모두를 다른 페이지로');
   $('#pset').replaceChildren(
     el('h3', { text: '설정' }),
     el('div', { class: 'f' }, el('label', { text: '방' }), el('span', { text: S.room })),
@@ -983,7 +998,7 @@ function sendChat(raw) {
   else {
     msg.x = body;
     const il = [];
-    for (const mm of body.matchAll(/\[\[([^\]]+)\]\]/g)) { try { const r = roll(mm[1]); il.push({ d: mm[1] + ' → ' + r.text, v: r.total, c: r.crit }); } catch (e) { sysMsg(e.message); return; } }
+    for (const mm of body.matchAll(/\[\[([^\]]+)\]\]/g)) { try { const r = roll(mm[1]); il.push({ d: mm[1] + ': ' + r.text, v: r.total, c: r.crit }); } catch (e) { sysMsg(e.message); return; } }
     if (il.length) msg.il = il;
   }
   DB.push('chat', msg);
@@ -1025,7 +1040,7 @@ function sysMsg(t) { lastBy = null; const log = $('#log'); log.append(el('div', 
 $('#cSend').onclick = () => { sendChat($('#cText').value); $('#cText').value = ''; };
 $('#cText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#cSend').click(); });
 
-/* ---------- 롤20 상태 옮기기 (확장 프로그램 → rooms/<방>/snap) / 턴 순서 ---------- */
+/* ---------- 롤20 상태 옮기기 (확장 프로그램에서 rooms/<방>/snap) / 턴 순서 ---------- */
 // 형식: { v:1, at:ms, page:{id,name}, tokens:{ <id>:{x,y,w,h,rot,layer,b1:[현재,최대],b2,b3,name,img,rep} }, turn:[{id,pr,name}], chat:[{n,x,r}] }
 function snapCount(sn) { return Object.keys((sn && sn.tokens) || {}).length; }
 function renderSnapBar() {
@@ -1033,7 +1048,7 @@ function renderSnapBar() {
   const fresh = S.gm && sn && sn.v && +sn.at > +(S.meta.snapAt || 0);
   bar.hidden = !fresh; if (!fresh) return;
   const when = new Date(+sn.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-  bar.replaceChildren(el('span', { text: `📥 롤20 상태 도착 (${when}, ${(sn.page && sn.page.name) || '페이지'}, 토큰 ${snapCount(sn)}개, 턴 ${(sn.turn || []).length}개, 채팅 ${(sn.chat || []).length}줄)` }),
+  bar.replaceChildren(el('span', { text: `롤20 상태 도착 (${when}, ${(sn.page && sn.page.name) || '페이지'}, 토큰 ${snapCount(sn)}개, 턴 ${(sn.turn || []).length}개, 채팅 ${(sn.chat || []).length}줄)` }),
     el('button', { class: 'on', text: '적용', onclick: () => { try { sysMsg(applySnap(sn)); } catch (e) { toast('적용 실패: ' + e.message); } } }),
     el('button', { text: '무시', onclick: () => DB.set('meta/snapAt', +sn.at) }));
 }
@@ -1083,14 +1098,14 @@ function renderTurn(open) {
     const t = S.tokens[x.id];
     if (t && !S.gm && (t.layer === 'gmlayer' || t.hidden)) return null;
     return el('div', { class: 'trow' + (i === 0 ? ' now' : '') }, el('span', { class: 'tn', text: turnName(x) }), el('span', { class: 'tp', text: x.pr }),
-      S.gm ? el('button', { text: '✕', title: '빼기', onclick: () => DB.set('turn', list.filter((_, j) => j !== i)) }) : '');
+      S.gm ? el('button', { text: '×', title: '빼기', onclick: () => DB.set('turn', list.filter((_, j) => j !== i)) }) : '');
   }).filter(Boolean);
   const kids = [rows.length ? el('div', {}, ...rows) : el('div', { class: 'hint', text: '턴 순서가 비어 있습니다.' })];
   if (S.gm) kids.push(el('div', { class: 'f', style: 'margin-top:8px' },
-    el('button', { text: '▶ 다음 차례', onclick: () => { if (list.length > 1) DB.set('turn', [...list.slice(1), list[0]]); } }),
+    el('button', { text: '다음 차례', onclick: () => { if (list.length > 1) DB.set('turn', [...list.slice(1), list[0]]); } }),
     el('button', { text: '선택한 토큰 넣기', onclick: () => { const add = [...selIds].filter(k => S.tokens[k] && !list.some(x => x.id === k)).map(k => ({ id: k, pr: '0', name: '' })); if (add.length) DB.set('turn', [...list, ...add]); } }),
     el('button', { class: 'danger', text: '비우기', onclick: () => DB.set('turn', []) })));
-  openWin('turn', '⏱ 턴 순서', kids, !open);
+  openWin('turn', '턴 순서', kids, !open);
 }
 $('#bTurn').onclick = () => { if (wins.has('turn')) closeWin('turn'); else renderTurn(true); };
 
