@@ -275,7 +275,9 @@ function localDB() {
       subs.push(s); s.check();
     },
     async getAll() { return clone(data); },
+    async get(p) { return clone(get(p)); },
     onRoot(p, cb) { cb(null); },
+    async setRoot(p, v) { (window.__roots = window.__roots || {})[p] = clone(v); },
     clear() { data = {}; notify(); }
   };
 }
@@ -300,7 +302,8 @@ async function fbDB(room) {
     remove: p => M.remove(R(p)).catch(ef('삭제')),
     push: (p, v) => { const r = M.push(R(p), v); r.catch(ef('전송')); return r.key; },
     onValue: (p, cb) => M.onValue(R(p), s => cb(s.val()), ef('읽기(' + p + ')')),
-    onRoot: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val()), () => cb(null)),   // 방 밖 경로 (snaps/<연결 코드>)
+    onRoot: (p, cb) => M.onValue(M.ref(db, p), s => cb(s.val()), () => cb(null)),
+    setRoot: (p, v) => M.set(M.ref(db, p), v),   // 방 밖 경로 (snaps/<연결 코드>)
     onChild: (p, cb, limit) => {
       const q = limit ? M.query(R(p), M.limitToLast(limit)) : R(p);
       M.onChildAdded(q, s => cb.added && cb.added(s.key, s.val()), ef('읽기(' + p + ')'));
@@ -308,6 +311,7 @@ async function fbDB(room) {
       M.onChildRemoved(q, s => cb.removed && cb.removed(s.key), ef('읽기(' + p + ')'));
     },
     getAll: async () => (await M.get(R(''))).val() || {},
+    get: async p => (await M.get(R(p))).val(),
     clear: () => M.remove(R('')).catch(ef('삭제'))
   };
 }
@@ -995,9 +999,62 @@ function renderGM() {
     el('details', {}, el('summary', { text: '페이지 직접 만들기' }), el('div', { class: 'f' }, pn), el('div', { class: 'f' }, pc, el('span', { text: '칸 ×' }), pr, el('span', { text: '칸' })), el('div', { class: 'f' }, padd)),
     el('details', {}, el('summary', { text: '토큰/맵 직접 추가' }), el('div', { class: 'f' }, nm), el('div', { class: 'f' }, iu), el('div', { class: 'f' }, el('span', { text: '크기(칸)' }), sz, ly), el('div', { class: 'f' }, add), el('div', { class: 'hint' }, '맵 이미지는 크기를 칸 수로 입력 (예: 30칸). 화면 중앙에 놓입니다.')),
     snapKeyBox(),
+    logBox(),
     el('details', {}, el('summary', { text: '백업 / 정리' }), el('div', { class: 'f' }, el('button', { text: '방 상태 JSON 내려받기', onclick: exportRoom })), el('div', { class: 'f' }, el('button', { class: 'danger', text: '방 전체 삭제', onclick: async () => { if (confirm('이 방의 모든 데이터(페이지, 토큰, 채팅)를 삭제합니다. 되돌릴 수 없습니다.')) { await DB.clear(); location.reload(); } } })))
   ];
   box.replaceChildren(...kids);
+}
+// 비상 테이블 채팅 → 저널 세션 로그 (저널은 같은 사이트라, 새 창을 열고 그 창 안에서 확장과 같은 'log' 메시지를 보냄)
+const journalUrl = () => { const u = sheetsUrl(); return u ? u.replace(/data\/sheets\.json.*$/, '') : ''; };
+const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function chatToLogHtml(list) {
+  const E = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return list.map(([id, m]) => {
+    const mid = 'tb-' + E(id), by = '<span class="by">' + E(m.n || '?') + ':</span>';
+    if (m.r) {
+      const i = m.r.lastIndexOf(' = '), body = i < 0 ? m.r : m.r.slice(0, i), tot = i < 0 ? '' : m.r.slice(i + 3);
+      const dice = [...body.matchAll(/\[([^\]]*)\]/g)].flatMap(x => x[1].split(',')).filter(v => /^\d+$/.test(v.trim())).map(v => '<div class="didroll">' + v.trim() + '</div>').join('');
+      return '<div class="message rollresult" data-messageid="' + mid + '">' + by + '<div class="formula">rolling ' + E(m.x) + '</div><div class="formula formattedformula">' + dice + '</div><div class="rolled">' + E(tot) + '</div></div>';
+    }
+    let x = String(m.x || ''); (m.il || []).forEach(r => { x = x.replace(/\[\[[^\]]+\]\]/, '[' + r.v + ']'); });
+    return '<div class="message general" data-messageid="' + mid + '">' + by + E(m.e ? '* ' + x : x) + '</div>';
+  }).join('');
+}
+function logBox() {
+  const from = el('input', { type: 'datetime-local' }), msg = el('div', { class: 'hint', text: '귓속말과 GM에게만 보인 굴림은 빼고 보내요. 저널이 GM으로 로그인돼 있어야 저장돼요.' });
+  const setFrom = t => { const d = new Date(t - new Date().getTimezoneOffset() * 60000); from.value = d.toISOString().slice(0, 16); };
+  setFrom(+(S.meta.logAt || 0) || new Date(new Date().toDateString()).getTime());
+  const go = el('button', { text: '저널 세션 로그로 보내기', onclick: async () => {
+    const url = journalUrl(); if (!url) { msg.textContent = '이 방과 연결된 저널을 몰라요 (판델버, 하이스트만 돼요).'; return; }
+    const w = window.open(url, '_blank'); if (!w) { msg.textContent = '새 창이 막혔어요. 팝업을 허용해 주세요.'; return; }
+    const t0 = new Date(from.value).getTime() || 0;
+    const all = Object.entries((await DB.get('chat')) || {}).filter(([, m]) => m && +m.t >= t0 && !m.w && !(m.e && m.n === '롤20') && (m.x || m.r)).sort((a, b) => a[1].t - b[1].t);
+    if (!all.length) { msg.textContent = '보낼 채팅이 없어요.'; try { w.close(); } catch (e) {} return; }
+    const d = { src: 'r20jh-ext', type: 'log', html: chatToLogHtml(all), date: ymd(all[0][1].t), att: [], title: '비상 테이블' };
+    msg.textContent = '저널을 여는 중... (' + all.length + '줄)';
+    let n = 0; const tm = setInterval(() => {
+      if (++n > 120) { clearInterval(tm); msg.textContent = '저널 창이 응답하지 않아요.'; return; }
+      try { if (w.closed) { clearInterval(tm); return; } if (w.document.readyState !== 'complete' || !w.document.body) return; } catch (e) { return; }
+      clearInterval(tm); setTimeout(() => { try { new w.Function('d', 'window.postMessage(d, location.origin)')(d); DB.set('meta/logAt', all[all.length - 1][1].t + 1); msg.textContent = all.length + '줄을 저널로 보냈어요. 저널 창에서 회차 이름과 날짜를 확인해 저장하세요.'; } catch (e) { msg.textContent = '보내기 실패: ' + e.message; } }, 1500);
+    }, 500);
+  } });
+  return el('details', {}, el('summary', { text: '저널 세션 로그로 보내기' }), el('div', { class: 'f' }, el('span', { text: '언제부터' }), from), el('div', { class: 'f' }, go), msg);
+}
+// 비상 테이블 → 롤20 되돌리기: backs/<연결 코드>에 지금 페이지 상태를 올리면 확장이 롤20에 반영
+function backPayload() {
+  const pid = S.cur, pg = S.pages[pid] || {}, tokens = {}; let extra = 0;
+  for (const id in S.tokens) { const t = S.tokens[id]; if (t.page !== pid) continue; if (!/^-/.test(id)) { extra++; continue; }
+    tokens[id] = { x: Math.round(t.x), y: Math.round(t.y), w: Math.round(t.w), h: Math.round(t.h), rot: +t.rot || 0, layer: t.layer || 'objects', hp: +t.hp || 0, hpmax: +t.hpmax || 0, ac: +t.ac || 0, name: t.name || '' }; }
+  const turn = (S.turn || []).map(x => ({ id: String(x.id ?? '-1'), pr: String(x.pr ?? ''), custom: S.tokens[x.id] ? '' : String(x.name || '') }));
+  return { v: 1, at: Date.now(), room: S.room, page: { id: pid || '', name: pg.name || '' }, tokens, turn, extra };
+}
+async function sendBack(msg) {
+  const k = snapKey(); if (!k || k.length < 24) { msg.textContent = '먼저 연결 코드를 만들거나 넣어 주세요.'; return; }
+  const d = backPayload(), n = Object.keys(d.tokens).length;
+  if (!n) { msg.textContent = '이 페이지에 롤20에서 온 토큰이 없어요.'; return; }
+  if (!confirm(`"${d.page.name}" 페이지의 토큰 ${n}개, 턴 ${d.turn.length}개를 롤20으로 돌려보낼까요?` + (d.extra ? `\n테이블에서 새로 만든 토큰 ${d.extra}개는 롤20에 없어서 빠져요.` : ''))) return;
+  try { await DB.setRoot('backs/' + k, d); msg.textContent = `돌려보낼 준비 완료: 토큰 ${n}개, 턴 ${d.turn.length}개. 이제 롤20 확장 패널에서 "비상 테이블에서 가져오기"를 누르세요.`; }
+  catch (e) { msg.textContent = '올리기 실패: ' + (e.message || e); }
 }
 function snapKeyBox() {
   const inp = el('input', { type: 'text', placeholder: '연결 코드 (24자 넘게)', value: snapKey() });
@@ -1006,7 +1063,9 @@ function snapKeyBox() {
   return el('details', {}, el('summary', { text: '확장 연결 코드' }), el('div', { class: 'f' }, inp),
     el('div', { class: 'f' }, el('button', { text: '새로 만들기', onclick: () => { if (!snapKey() || confirm('새 코드를 만들면 확장 프로그램에도 새 코드를 넣어야 합니다. 만들까요?')) put(newSnapKey()); } }),
       el('button', { text: '저장', onclick: () => put(inp.value) }),
-      el('button', { text: '복사', onclick: () => { inp.select(); navigator.clipboard && navigator.clipboard.writeText(inp.value).then(() => { msg.textContent = '복사했어요.'; }, () => {}); } })), msg);
+      el('button', { text: '복사', onclick: () => { inp.select(); navigator.clipboard && navigator.clipboard.writeText(inp.value).then(() => { msg.textContent = '복사했어요.'; }, () => {}); } })), msg,
+    el('div', { class: 'f' }, el('button', { text: '롤20으로 돌려보내기 (지금 페이지)', onclick: () => sendBack(msg) })),
+    el('div', { class: 'hint', text: '롤20이 돌아오면: 여기서 돌려보내기를 누른 뒤, 롤20의 확장 패널에서 "비상 테이블에서 가져오기"를 누르면 토큰 자리·HP·턴 순서가 롤20에 반영돼요.' }));
 }
 function applyMap(s, rules) { rules.forEach(([a, b]) => { s = s.split(a).join(b); }); return s; }
 function loadDump(text, o) {
