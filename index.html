@@ -392,7 +392,7 @@ function applyPage(force) {
   $('#rsvg').setAttribute('width', p.w); $('#rsvg').setAttribute('height', p.h);
   if (!changed) return;
   drawGrid();
-  els.forEach((e, tid) => place(tid));
+  els.forEach((e, tid) => { const t = S.tokens[tid]; if (t && t.page === id) upsert(tid); else place(tid); });
   hideRuler(); select([]); renderMarks();
   fit();
 }
@@ -485,8 +485,11 @@ function upsert(id) {
   }
   const img = e.querySelector('img');
   const want = imgCands(t)[0] || '';
-  if (want && img.dataset.want !== want) { img.dataset.want = want; delete img.dataset.fb; e.classList.remove('broken'); img.src = want; }
-  if (!want) e.classList.add('broken');
+  // 그림은 지금 보는 페이지 토큰만 불러옴 (다른 페이지 토큰 수천 개를 한꺼번에 받느라 느려지지 않게). 페이지를 바꾸면 applyPage가 다시 부름
+  if (t.page === S.cur) {
+    if (want && img.dataset.want !== want) { img.dataset.want = want; delete img.dataset.fb; e.classList.remove('broken'); img.src = want; }
+    if (!want) e.classList.add('broken');
+  }
   e.className = 'tok ' + (t.layer || 'objects') + (selIds.has(id) ? ' sel' : '') + (S.turn && S.turn[0] && S.turn[0].id === id ? ' turnnow' : '') + (e.classList.contains('broken') ? ' broken' : '');
   e.querySelector('.miss').textContent = t.layer === 'map' ? '이미지 없음' : (seesName(t) ? (t.name || '?') : '?').slice(0, 2);
   e.querySelector('.nm').textContent = seesName(t) ? (t.name || '') : '';
